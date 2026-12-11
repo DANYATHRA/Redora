@@ -452,51 +452,80 @@
   function renderShell() {
     const u = state.user;
     const isAdmin = u.role === "admin";
-    const links = [
+    const primaryLinks = [
       ["dashboard", "Dashboard", "dashboard"],
-      ["indents", "Ward indents", "indent"],
-      ["items", "Items & stock", "items"],
-      ["stock-in", "Receive stock", "in"],
-      ["stock-out", "Issue stock", "out"],
-      ["transfers", "Stock transfers", "transfers"],
-      ["purchase-orders", "Purchase orders", "po"],
-      ["reports", isAdmin ? "Reports & valuation" : "Consumption reports", "reports"],
-      ...(isAdmin ? [["stock-take", "Cycle counts", "stocktake"], ["data", "Data & SQL", "data"], ["dashboards", "Custom dashboards", "dashboards"]] : []),
-      ["history", "History & shifts", "history"],
+      ["indents", "Ward Indents", "indent"],
+      ["items", "Items & Stock", "items"],
+      ["stock-in", "Receive", "in"],
+      ["stock-out", "Issue", "out"],
+    ];
+    const opsLinks = [
+      ["transfers", "Stock Transfers", "transfers"],
+      ["purchase-orders", "Purchase Orders", "po"],
+      ...(isAdmin ? [["stock-take", "Cycle Counts", "stocktake"]] : []),
       ["suppliers", "Suppliers", "suppliers"],
+    ];
+    const analyticsLinks = [
+      ["reports", isAdmin ? "Reports & Valuation" : "Consumption Reports", "reports"],
+      ...(isAdmin ? [["data", "Data & SQL", "data"], ["dashboards", "Custom Dashboards", "dashboards"]] : []),
+      ["history", "History & Shifts", "history"],
       ["settings", "Settings", "settings"],
     ];
 
-    const roleBanner = isAdmin
-      ? `<div style="margin: 0 4px 10px; padding: 7px 10px; background: rgba(220, 38, 38, 0.28); border: 1px solid rgba(220, 38, 38, 0.55); border-radius: 8px; font-size: 0.74rem; font-weight: 700; color: #fecdd3; display: flex; align-items: center; justify-content: space-between">
-          <span style="display:flex;align-items:center;gap:6px"><span>🛡️</span> ADMIN CONSOLE</span>
-          <span style="font-size:0.68rem;opacity:0.85">OVERSIGHT</span>
-        </div>`
-      : `<div style="margin: 0 4px 10px; padding: 7px 10px; background: rgba(2, 132, 199, 0.25); border: 1px solid rgba(2, 132, 199, 0.55); border-radius: 8px; font-size: 0.74rem; font-weight: 700; color: #bae6fd; display: flex; align-items: center; justify-content: space-between">
-          <span style="display:flex;align-items:center;gap:6px"><span>💊</span> STAFF DISPENSING</span>
-          <span style="font-size:0.68rem;opacity:0.85">OPERATIONS</span>
-        </div>`;
+    const dropGroup = (label, groupKey, items) => `
+      <div class="nav-drop" data-drop="${groupKey}">
+        <button type="button" class="nav-drop-btn" data-toggle-drop="${groupKey}">${label} <span style="font-size:0.7rem">▾</span></button>
+        <div class="nav-drop-menu">
+          ${items.map(([h, l, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${l}</span></a>`).join("")}
+        </div>
+      </div>`;
 
     $("#app").innerHTML = `<div class="shell">
-      <aside class="sidebar">
-        <div class="brand">${LOGO}Redora</div>
-        ${roleBanner}
-        <div class="nav-heading">Main Operations</div>
-        <nav class="nav" aria-label="Main">${links.slice(0, 5)
-          .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
-          .join("")}</nav>
-        <div class="nav-heading">${isAdmin ? "Management & Audit" : "Store Movements"}</div>
-        <nav class="nav" aria-label="Operations">${links.slice(5, isAdmin ? 11 : 8)
-          .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
-          .join("")}</nav>
-        <div class="nav-heading">System</div>
-        <nav class="nav" aria-label="System">${links.slice(isAdmin ? 11 : 8)
-          .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
-          .join("")}</nav>
-        <div class="userbox"><strong>${esc(u.name)}</strong>
-          <span class="role" style="font-weight:600;color:${isAdmin ? "#fca5a5" : "#93c5fd"}">${isAdmin ? "🛡️ Administrator" : "💊 Pharmacy Staff"}</span>
-          <button type="button" data-action="logout">Sign out</button></div>
-      </aside><main id="view" tabindex="-1"></main></div>`;
+      <div class="top-utility-bar">
+        <div class="top-utility-inner">
+          <div class="top-utility-left">
+            <span class="top-utility-item">✉️ pharmacy@redora.hospital</span>
+            <span class="top-utility-item">📞 Central Pharmacy Desk</span>
+          </div>
+          <div class="top-utility-right">
+            <span class="role-pill-top ${isAdmin ? "admin" : "staff"}">${isAdmin ? "🛡️ Administrator" : "💊 Pharmacy Staff"}</span>
+            <span class="top-utility-item"><strong>${esc(u.name)}</strong></span>
+            <button type="button" class="top-signout-btn" data-action="logout">Sign out</button>
+          </div>
+        </div>
+      </div>
+      <header class="main-header">
+        <div class="main-header-inner">
+          <a class="brand" href="#/dashboard">${LOGO}<span>Redora</span></a>
+          <button type="button" class="mobile-menu-toggle" id="mobile-nav-btn" aria-label="Menu">☰ Menu</button>
+          <nav class="top-nav" id="top-nav" aria-label="Primary">
+            ${primaryLinks.map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`).join("")}
+            ${dropGroup("Operations", "ops", opsLinks)}
+            ${dropGroup(isAdmin ? "Analytics & System" : "Reports & System", "analytics", analyticsLinks)}
+          </nav>
+          <div class="header-cta">
+            <button type="button" class="icon-circle-btn" data-action="open-barcode-scan" title="Scan Barcode or QR">${ICONS.barcode}</button>
+            <button type="button" class="btn pill-cta" data-action="new-indent">+ Ward Indent</button>
+          </div>
+        </div>
+      </header>
+      <main id="view" tabindex="-1"></main>
+    </div>`;
+
+    $("#mobile-nav-btn")?.addEventListener("click", () => {
+      $("#top-nav")?.classList.toggle("open");
+    });
+    document.querySelectorAll("[data-toggle-drop]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const drop = btn.closest(".nav-drop");
+        document.querySelectorAll(".nav-drop").forEach((d) => { if (d !== drop) d.classList.remove("open"); });
+        drop?.classList.toggle("open");
+      });
+    });
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".nav-drop.open").forEach((d) => d.classList.remove("open"));
+    });
   }
 
   async function bootstrap() {
@@ -541,6 +570,11 @@
     const fn = ROUTES[name] || viewDashboard;
     const token = ++routeToken;
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
+    document.querySelectorAll(".nav-drop").forEach((drop) => {
+      drop.classList.toggle("active", Boolean(drop.querySelector("[data-nav].active")));
+      drop.classList.remove("open");
+    });
+    $("#top-nav")?.classList.remove("open");
     const view = $("#view");
     view.innerHTML = '<p class="muted">Loading…</p>';
     try {
@@ -609,9 +643,9 @@
 
   async function viewDashboard() {
     document.title = "Dashboard — Redora";
-    const d = await api("/dashboard");
+    const [d, allItems] = await Promise.all([api("/dashboard"), api("/items")]);
     const t = d.totals;
-    const stat = (n, label, href, cls) => `<a class="stat ${cls}" href="${href}"><div class="n">${n}</div><div class="l">${label}</div></a>`;
+    const isAdmin = state.user.role === "admin";
 
     const alertBanner = (t.low > 0 || t.expiring > 0)
       ? `<div class="alert-banner warn">
@@ -642,8 +676,6 @@
           <button class="btn sm" data-action="seed-demo-catalog">+ Load Sample Medicines & Barcodes</button>
         </div>`
       : "";
-
-    const isAdmin = state.user.role === "admin";
 
     const approvalsBanner = isAdmin && d.pendingWriteOffs && d.pendingWriteOffs.length
       ? `<section class="approval-panel">
@@ -719,22 +751,144 @@
         </section>`
       : "";
 
-    return `${pageHead("Dashboard", `Hospital inventory overview · ${isAdmin ? "Administrator Clearance" : "Pharmacy Staff Dispensing Mode"}`,
-      '<button class="btn ghost" data-action="open-barcode-scan">' + ICONS.barcode + ' Scan item</button><button class="btn" data-action="new-indent">+ Raise Ward Indent</button><a class="btn ghost" href="#/stock-in">Receive stock</a><a class="btn ghost" href="#/stock-out">Issue stock</a>')}
+    const catIcons = {
+      Medicine: "💊",
+      Consumable: "🩹",
+      Surgical: "🩺",
+      "Lab supplies": "🧪",
+      PPE: "😷",
+      Equipment: "🏥",
+      Other: "📦",
+    };
+    const catMedallions = state.categories
+      .map((c) => `<a class="cat-medallion" href="#/items?category=${encodeURIComponent(c)}"><div class="cat-circle">${catIcons[c] || "📦"}</div><span>${esc(c)}</span></a>`)
+      .join("");
+
+    const showcaseItems = (allItems || []).slice(0, 8);
+    const showcaseCards = showcaseItems.length
+      ? `<div class="section-center-head" style="margin-top:24px">
+          <div class="section-kicker">Our Pharmacy Inventory</div>
+          <h2 class="section-title">${t.items} Hospital Stock Items</h2>
+        </div>
+        <div class="product-grid">
+          ${showcaseItems.map((it) => `
+            <div class="product-card">
+              <div>
+                <div class="product-card-top">
+                  <span style="font-size:1.7rem">${catIcons[it.category] || "💊"}</span>
+                  ${statusBadge(it.status)}
+                </div>
+                <div class="product-cat">${esc(it.category)} · ${esc(it.code || "SKU")}</div>
+                <a class="product-name" href="#/items/${it.id}">${esc(it.name)}</a>
+                <div class="product-meta">${esc(it.storage_location || "Main Central Pharmacy")}</div>
+              </div>
+              <div>
+                <div class="product-stock-row">
+                  <span class="product-qty">${it.available_stock} <span class="small muted" style="font-weight:500">${esc(it.unit)}</span></span>
+                  <span class="small muted">Reorder: ${it.reorder_level}</span>
+                </div>
+                <div class="product-card-actions">
+                  <a href="#/items/${it.id}" class="btn sm ghost">View Batches</a>
+                  <a href="#/stock-out?item=${it.id}" class="btn sm">Issue Stock</a>
+                </div>
+              </div>
+            </div>`).join("")}
+        </div>`
+      : "";
+
+    after(() => {
+      $("#hero-search-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const cat = $("#hero-cat").value;
+        const q = $("#hero-q").value.trim();
+        const p = new URLSearchParams();
+        if (q) p.set("q", q);
+        if (cat) p.set("category", cat);
+        location.hash = "#/items" + (p.toString() ? "?" + p.toString() : "");
+      });
+    });
+
+    return `
+      <section class="pharmacy-hero">
+        <svg class="hero-decor-left" viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>
+        <svg class="hero-decor-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+        <div class="pharmacy-hero-inner">
+          <span class="pharmacy-hero-kicker">Redora Central Hospital Pharmacy · ${isAdmin ? "Administrator Console" : "Staff Dispensing Mode"}</span>
+          <h1>Hospital Medicines & Critical Stock</h1>
+          <form class="hero-search-pill" id="hero-search-form">
+            <select id="hero-cat" aria-label="Category filter">
+              <option value="">All category</option>
+              ${state.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+            </select>
+            <input type="search" id="hero-q" placeholder="Search medicine name, SKU or barcode…">
+            <button type="submit" class="hero-search-submit" aria-label="Search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+          </form>
+          <div class="hero-cta-row">
+            <a class="btn dark-pill" href="#/stock-in">Receive Stock</a>
+            <a class="btn white-pill" href="#/indents">Ward Indents</a>
+            <button type="button" class="btn white-pill" data-action="open-barcode-scan">${ICONS.barcode} Scan Barcode</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="service-pillars">
+        <div class="service-pillar"><div class="pillar-icon" style="background:#fee2e2;color:#dc2626">💊</div><div><div class="pillar-title">Central Medicine</div><div class="pillar-sub">Real-time batch & multi-store tracking</div></div></div>
+        <div class="service-pillar"><div class="pillar-icon" style="background:#dcfce7;color:#16a34a">🏥</div><div><div class="pillar-title">Ward Indents</div><div class="pillar-sub">STAT Emergency & ICU requisitions</div></div></div>
+        <div class="service-pillar"><div class="pillar-icon" style="background:#dbeafe;color:#2563eb">🧪</div><div><div class="pillar-title">FEFO Safety</div><div class="pillar-sub">Earliest expiry dispensed automatically</div></div></div>
+        <div class="service-pillar"><div class="pillar-icon" style="background:#fef3c7;color:#d97706">📊</div><div><div class="pillar-title">${isAdmin ? "Gemini AI & SQL" : "Audit Ready"}</div><div class="pillar-sub">${isAdmin ? "Natural language queries & charts" : "Shift logs & stock traceability"}</div></div></div>
+      </section>
+
       ${emptyDbBanner}
       ${approvalsBanner}
       ${shiftCard}
       ${indentsBanner}
       ${alertBanner}
-      <div class="stats" style="grid-template-columns: repeat(7, 1fr)">
-        ${stat(t.items, "Active items", "#/items", "s-ok")}
-        ${stat(t.pending_indents || 0, "Ward Indents", "#/indents", "s-stat")}
-        ${stat(t.low, "Low stock", "#/items?status=low", "s-low")}
-        ${stat(t.out, "Out of stock", "#/items?status=out", "s-out")}
-        ${stat(t.expiring, "Expiring soon", "#/items?status=expiring", "s-low")}
-        ${stat(t.expired, "Expired stock", "#/items?status=expired", "s-exp")}
-        ${stat(t.pending_pos || 0, "Active POs", "#/purchase-orders", "s-po")}
+
+      <section class="promo-cards">
+        <a class="promo-card c1" href="#/items">
+          <div>
+            <div class="promo-tag">Master Catalogue</div>
+            <div class="promo-title">${t.items} Active Medicines & Supplies</div>
+            <div class="promo-sub">Browse all stock, locations & batches</div>
+          </div>
+          <div class="promo-foot"><span class="promo-arrow">→</span> Open Catalogue</div>
+        </a>
+        <a class="promo-card c2" href="#/indents">
+          <div>
+            <div class="promo-tag">Central Dispatch</div>
+            <div class="promo-title">${t.pending_indents || 0} Pending Ward Indents</div>
+            <div class="promo-sub">1-click FEFO dispensing & print slips</div>
+          </div>
+          <div class="promo-foot"><span class="promo-arrow">→</span> View Queue</div>
+        </a>
+        <a class="promo-card c3" href="#/items?status=expiring">
+          <div>
+            <div class="promo-tag">Shelf-Life Guard</div>
+            <div class="promo-title">${t.expiring} Expiring · ${t.expired} Expired</div>
+            <div class="promo-sub">Within ${d.expiryWarnDays} days alert window</div>
+          </div>
+          <div class="promo-foot"><span class="promo-arrow">→</span> Check Batches</div>
+        </a>
+        <a class="promo-card c4" href="#/purchase-orders">
+          <div>
+            <div class="promo-tag">Procurement & Alerts</div>
+            <div class="promo-title">${t.low} Low · ${t.out} Out · ${t.pending_pos || 0} POs</div>
+            <div class="promo-sub">Reorder depleted hospital supplies</div>
+          </div>
+          <div class="promo-foot"><span class="promo-arrow">→</span> Manage Orders</div>
+        </a>
+      </section>
+
+      <div class="section-center-head">
+        <div class="section-kicker">Our Categories</div>
+        <h2 class="section-title">Popular Stock Categories</h2>
       </div>
+      <div class="category-strip">${catMedallions}</div>
+
+      ${showcaseCards}
+
       <div class="cols2">
         <section class="panel"><div class="panel-head"><h2>Needs reordering</h2><a href="#/purchase-orders" class="small">Create PO</a></div>${reorder}</section>
         <section class="panel"><div class="panel-head"><h2>Expiring within ${d.expiryWarnDays} days</h2></div>${batchList(d.expiringSoon, "No batches expiring soon.")}</section>
@@ -750,8 +904,9 @@
   async function viewItems(params) {
     document.title = "Items & stock — Redora";
     const [items, suppliers] = await Promise.all([api("/items"), api("/suppliers")]);
-    const f = { q: params.get("q") || "", status: params.get("status") || "", category: params.get("category") || "" };
+    const f = { q: params.get("q") || "", status: params.get("status") || "", category: params.get("category") || "", view: params.get("view") || "cards" };
     view()._suppliers = suppliers;
+    const catIcons = { Medicine: "💊", Consumable: "🩹", Surgical: "🩺", "Lab supplies": "🧪", PPE: "😷", Equipment: "🏥", Other: "📦" };
     after(() => {
       const table = $("#items-table");
       const draw = () => {
@@ -764,21 +919,48 @@
           if (f.status === "expired" && !(i.expired_stock > 0)) return false;
           return true;
         });
-        table.innerHTML = rows.length
-          ? `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Code / Barcode</th><th>Category</th><th class="right">Available</th><th class="right">Reorder at</th><th>Status</th><th>Next expiry</th><th>Supplier</th></tr></thead><tbody>${rows
-              .map(
-                (i) => `<tr><td><a class="link" href="#/items/${i.id}">${esc(i.name)}</a><span class="sub">${esc(i.storage_location || "—")}</span></td>
-                <td><code>${esc(i.code || "—")}</code>${i.barcode ? `<span class="sub">🏷️ ${esc(i.barcode)}</span>` : ""}</td>
-                <td>${esc(i.category)}</td><td class="right num"><strong>${i.available_stock}</strong> <span class="muted small">${esc(i.unit)}</span>${i.expired_stock ? `<span class="sub" style="color:var(--danger)">+${i.expired_stock} expired</span>` : ""}</td>
-                <td class="right num">${i.reorder_level}</td><td>${statusBadge(i.status)}</td><td>${i.tracks_expiry ? expiryBadge(i.next_expiry) : '<span class="muted">n/a</span>'}</td><td>${esc(i.supplier_name || "—")}</td></tr>`
-              )
-              .join("")}</tbody></table></div>`
-          : `<div class="empty">${items.length ? "No items match these filters." : "No items yet. Add your first item to get started."}</div>`;
+        if (!rows.length) {
+          table.innerHTML = `<div class="empty">${items.length ? "No items match these filters." : "No items yet. Add your first item to get started."}</div>`;
+        } else if (f.view === "cards") {
+          table.innerHTML = `<div class="product-grid" style="padding:16px;margin-bottom:0">${rows.map((i) => `
+            <div class="product-card">
+              <div>
+                <div class="product-card-top">
+                  <span style="font-size:1.7rem">${catIcons[i.category] || "💊"}</span>
+                  ${statusBadge(i.status)}
+                </div>
+                <div class="product-cat">${esc(i.category)} · ${esc(i.code || "—")}</div>
+                <a class="product-name" href="#/items/${i.id}">${esc(i.name)}</a>
+                <div class="product-meta">${esc(i.storage_location || "—")} ${i.barcode ? `· 🏷️ ${esc(i.barcode)}` : ""}</div>
+              </div>
+              <div>
+                <div class="product-stock-row">
+                  <span class="product-qty">${i.available_stock} <span class="small muted" style="font-weight:500">${esc(i.unit)}</span></span>
+                  <span class="small muted">${i.tracks_expiry && i.next_expiry ? expiryBadge(i.next_expiry) : `Reorder: ${i.reorder_level}`}</span>
+                </div>
+                <div class="product-card-actions">
+                  <a href="#/items/${i.id}" class="btn sm ghost">Batches</a>
+                  <a href="#/stock-out?item=${i.id}" class="btn sm">Issue</a>
+                </div>
+              </div>
+            </div>`).join("")}</div>`;
+        } else {
+          table.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Code / Barcode</th><th>Category</th><th class="right">Available</th><th class="right">Reorder at</th><th>Status</th><th>Next expiry</th><th>Supplier</th></tr></thead><tbody>${rows
+            .map(
+              (i) => `<tr><td><a class="link" href="#/items/${i.id}">${esc(i.name)}</a><span class="sub">${esc(i.storage_location || "—")}</span></td>
+              <td><code>${esc(i.code || "—")}</code>${i.barcode ? `<span class="sub">🏷️ ${esc(i.barcode)}</span>` : ""}</td>
+              <td>${esc(i.category)}</td><td class="right num"><strong>${i.available_stock}</strong> <span class="muted small">${esc(i.unit)}</span>${i.expired_stock ? `<span class="sub" style="color:var(--danger)">+${i.expired_stock} expired</span>` : ""}</td>
+              <td class="right num">${i.reorder_level}</td><td>${statusBadge(i.status)}</td><td>${i.tracks_expiry ? expiryBadge(i.next_expiry) : '<span class="muted">n/a</span>'}</td><td>${esc(i.supplier_name || "—")}</td></tr>`
+            )
+            .join("")}</tbody></table></div>`;
+        }
         $("#items-count").textContent = `${rows.length} of ${items.length} items`;
       };
       $("#f-q").addEventListener("input", (e) => { f.q = e.target.value; draw(); });
       $("#f-cat").addEventListener("change", (e) => { f.category = e.target.value; draw(); });
       $("#f-status").addEventListener("change", (e) => { f.status = e.target.value; draw(); });
+      $("#v-cards").addEventListener("click", () => { f.view = "cards"; $("#v-cards").classList.remove("ghost"); $("#v-table").classList.add("ghost"); draw(); });
+      $("#v-table").addEventListener("click", () => { f.view = "table"; $("#v-table").classList.remove("ghost"); $("#v-cards").classList.add("ghost"); draw(); });
       draw();
     });
     const st = [["", "All statuses"], ["ok", "In stock"], ["low", "Low stock"], ["out", "Out of stock"], ["expiring", "Expiring soon"], ["expired", "Has expired stock"]];
@@ -788,6 +970,8 @@
         <input type="search" id="f-q" placeholder="Search by name, code or barcode…" value="${esc(f.q)}" aria-label="Search items">
         <select id="f-cat" aria-label="Category"><option value="">All categories</option>${state.categories.map((c) => `<option${c === f.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
         <select id="f-status" aria-label="Status">${st.map(([v, l]) => `<option value="${v}"${v === f.status ? " selected" : ""}>${l}</option>`).join("")}</select>
+        <button type="button" id="v-cards" class="btn sm ${f.view === "cards" ? "" : "ghost"}">Cards</button>
+        <button type="button" id="v-table" class="btn sm ${f.view === "table" ? "" : "ghost"}">Table</button>
         <span class="muted small" id="items-count"></span></div>
         <div id="items-table"></div></section>`;
   }
