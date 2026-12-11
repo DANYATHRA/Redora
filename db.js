@@ -313,6 +313,40 @@ const alertConfigSchema = new mongoose.Schema({
   updated_at: { type: String, default: () => new Date().toISOString().replace("T", " ").slice(0, 19) },
 });
 
+/* Saved SQL Queries & Custom Dashboards (DataPilot port) */
+const savedQuerySchema = new mongoose.Schema({
+  id: { type: Number, unique: true },
+  owner_id: { type: Number, required: true },
+  name: { type: String, required: true },
+  sql: { type: String, required: true },
+  created_at: { type: String, default: () => new Date().toISOString().replace("T", " ").slice(0, 19) },
+});
+savedQuerySchema.pre("save", async function (next) {
+  if (!this.id) this.id = await nextId("saved_query");
+  next();
+});
+
+const widgetSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  sql: { type: String, required: true },
+  chart: { type: String, default: "bar" },
+  x: String,
+  y: String,
+  color: String,
+}, { _id: false });
+
+const dashboardSchema = new mongoose.Schema({
+  id: { type: Number, unique: true },
+  owner_id: { type: Number, required: true },
+  name: { type: String, required: true },
+  widgets: { type: [widgetSchema], default: [] },
+  created_at: { type: String, default: () => new Date().toISOString().replace("T", " ").slice(0, 19) },
+});
+dashboardSchema.pre("save", async function (next) {
+  if (!this.id) this.id = await nextId("dashboard");
+  next();
+});
+
 /* ---------- models ---------- */
 const User = mongoose.model("User", userSchema);
 const Session = mongoose.model("Session", sessionSchema);
@@ -329,6 +363,8 @@ const StockTake = mongoose.model("StockTake", stockTakeSchema);
 const AlertConfig = mongoose.model("AlertConfig", alertConfigSchema);
 const WriteOffRequest = mongoose.model("WriteOffRequest", writeOffRequestSchema);
 const Indent = mongoose.model("Indent", indentSchema);
+const SavedQuery = mongoose.model("SavedQuery", savedQuerySchema);
+const Dashboard = mongoose.model("Dashboard", dashboardSchema);
 
 /* ---------- seeds ---------- */
 async function seedDepartments() {
@@ -531,6 +567,8 @@ module.exports = {
   AlertConfig,
   WriteOffRequest,
   Indent,
+  SavedQuery,
+  Dashboard,
   hashPassword,
   verifyPassword,
   ensureAdmin,

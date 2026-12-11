@@ -583,6 +583,15 @@ a.stat:hover { transform: translateY(-2px); border-color: #fca5a5; }
   color: #334155;
 }
 
+/* ---------- Data & SQL workspace & Chart.js dashboards ---------- */
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.row input, .row select { width: auto; margin-top: 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; line-height: 1.45; }
+.panel + .panel { margin-top: 16px; }
+.chart-wrap { position: relative; min-height: 260px; }
+.saved-query-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.saved-query-item:last-child { border-bottom: 0; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1200px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) {

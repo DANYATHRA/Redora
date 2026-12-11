@@ -26,6 +26,8 @@
     print: '<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
     indent: '<svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path d="m9 10 3-3 3 3"/><path d="M12 7v8"/><path d="M8 17h8"/></svg>',
     returns: '<svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
+    data: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
+    dashboards: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/></svg>',
   };
   const LOGO = '<span class="logo"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></span>';
 
@@ -459,7 +461,7 @@
       ["transfers", "Stock transfers", "transfers"],
       ["purchase-orders", "Purchase orders", "po"],
       ["reports", isAdmin ? "Reports & valuation" : "Consumption reports", "reports"],
-      ...(isAdmin ? [["stock-take", "Cycle counts", "stocktake"]] : []),
+      ...(isAdmin ? [["stock-take", "Cycle counts", "stocktake"], ["data", "Data & SQL", "data"], ["dashboards", "Custom dashboards", "dashboards"]] : []),
       ["history", "History & shifts", "history"],
       ["suppliers", "Suppliers", "suppliers"],
       ["settings", "Settings", "settings"],
@@ -484,11 +486,11 @@
           .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
           .join("")}</nav>
         <div class="nav-heading">${isAdmin ? "Management & Audit" : "Store Movements"}</div>
-        <nav class="nav" aria-label="Operations">${links.slice(5, isAdmin ? 9 : 8)
+        <nav class="nav" aria-label="Operations">${links.slice(5, isAdmin ? 11 : 8)
           .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
           .join("")}</nav>
         <div class="nav-heading">System</div>
-        <nav class="nav" aria-label="System">${links.slice(isAdmin ? 9 : 8)
+        <nav class="nav" aria-label="System">${links.slice(isAdmin ? 11 : 8)
           .map(([h, label, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${label}</span></a>`)
           .join("")}</nav>
         <div class="userbox"><strong>${esc(u.name)}</strong>
@@ -522,6 +524,8 @@
     transfers: viewTransfers,
     "purchase-orders": (arg, p) => (arg ? viewPurchaseOrderDetail(Number(arg)) : viewPurchaseOrders(p)),
     reports: (_a, p) => viewReports(p),
+    data: (_a, p) => viewDataQuery(p),
+    dashboards: (arg, p) => viewDashboards(arg, p),
     "stock-take": viewStockTake,
     history: (_a, p) => viewHistory(p),
     suppliers: viewSuppliers,
@@ -1579,6 +1583,188 @@
         <a class="tab ${type === "consumption" || !isAdmin ? "active" : ""}" href="#/reports?type=consumption">Monthly Consumption Report</a>
       </div>
       <section class="panel">${contentHtml}</section>`;
+  }
+
+  /* ================= data & SQL workspace (DataPilot port) ================= */
+  async function viewDataQuery() {
+    document.title = "Data & SQL — Redora";
+    const [schema, saved] = await Promise.all([api("/query/schema"), api("/queries")]);
+
+    function renderResult(r) {
+      const cols = r.columns || [];
+      const $out = $("#sqlresult");
+      if (!$out) return;
+      $out.innerHTML = `<div class="muted small" style="margin:8px 0">${r.row_count} rows${r.truncated ? " (truncated)" : ""}</div>
+        <div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+        <tbody>${(r.rows || []).map((row) => `<tr>${row.map((v) => `<td>${esc(String(v ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        ${cols.length ? `<div class="row" style="margin-top:14px">
+          <select id="chart-type">${["bar", "line", "scatter", "pie"].map((c) => `<option value="${c}">${c}</option>`).join("")}</select>
+          <span class="small muted">x</span> <select id="chart-x">${cols.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
+          <span class="small muted">y</span> <select id="chart-y">${cols.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
+          <button type="button" class="btn sm" id="add-widget-btn">Add to dashboard</button>
+        </div>` : ""}`;
+      $("#add-widget-btn")?.addEventListener("click", async () => {
+        const dashName = prompt("Add to which dashboard?", "Inventory overview");
+        if (!dashName) return;
+        const chart = $("#chart-type").value;
+        const x = $("#chart-x").value;
+        const y = $("#chart-y").value;
+        try {
+          await api("/dashboards/add-widget", {
+            method: "POST",
+            body: {
+              dashboard_name: dashName,
+              widget: { title: `${chart}: ${y} by ${x}`, sql: $("#sqlbox").value, chart, x, y },
+            },
+          });
+          toast(`Added to "${dashName}".`);
+        } catch (e) {
+          toast(e.message, true);
+        }
+      });
+    }
+
+    after(() => {
+      const $sql = $("#sqlbox"), $out = $("#sqlresult"), $q = $("#nlquestion"), $ai = $("#nlresult");
+
+      $("#run-sql").addEventListener("click", async () => {
+        $out.innerHTML = '<p class="muted">Running…</p>';
+        try {
+          renderResult(await api("/query/run", { method: "POST", body: { sql: $sql.value } }));
+        } catch (e) {
+          $out.innerHTML = `<div class="form-error">${esc(e.message)}</div>`;
+        }
+      });
+
+      $("#ask-ai").addEventListener("click", async () => {
+        $ai.innerHTML = '<p class="muted">Thinking…</p>';
+        try {
+          const r = await api("/query/ask", { method: "POST", body: { question: $q.value } });
+          if (r.sql) $sql.value = r.sql;
+          $ai.innerHTML = (r.explanation ? `<div style="margin:8px 0"><strong>Explanation:</strong> ${esc(r.explanation)}</div>` : "") +
+            `<div class="small muted">Self-correction attempts: ${(r.attempts || []).length}</div>` +
+            (r.attempts || []).map((a, i) => `<div><b>Attempt ${i + 1}:</b> ${a.error ? `<span class="form-error" style="display:inline-block;padding:2px 8px;margin:2px 0">${esc(a.error)}</span>` : "ok"}</div>`).join("");
+          if (!r.error) renderResult(r);
+        } catch (e) {
+          $ai.innerHTML = `<div class="form-error">${esc(e.message)}</div>`;
+        }
+      });
+
+      $("#save-query").addEventListener("click", async () => {
+        const name = prompt("Name this query");
+        if (name) {
+          try {
+            await api("/queries", { method: "POST", body: { name, sql: $sql.value } });
+            toast("Query saved.");
+            reload();
+          } catch (e) {
+            toast(e.message, true);
+          }
+        }
+      });
+
+      document.querySelectorAll("[data-load-query]").forEach((el) =>
+        el.addEventListener("click", () => {
+          $sql.value = el.dataset.loadQuery;
+          $("#run-sql").click();
+        })
+      );
+
+      document.querySelectorAll("[data-del-query]").forEach((el) =>
+        el.addEventListener("click", async () => {
+          if (!confirm("Delete this saved query?")) return;
+          try {
+            await api(`/queries/${el.dataset.delQuery}`, { method: "DELETE" });
+            toast("Saved query deleted.");
+            reload();
+          } catch (e) {
+            toast(e.message, true);
+          }
+        })
+      );
+    });
+
+    return `${pageHead("Data & SQL", "Ask your data in plain English, or write SQL directly — read-only, admin only.")}
+      <section class="panel"><div class="panel-body">
+        <div class="row"><input type="text" id="nlquestion" style="flex:1;min-width:240px" placeholder="e.g. Which items are below reorder level?">
+        <button id="ask-ai" class="btn" type="button">Ask</button></div>
+        <div id="nlresult" class="small"></div>
+      </div></section>
+      <section class="panel"><div class="panel-head"><h2>Schema</h2></div><div class="panel-body small">
+        ${schema.map((t) => `<b>${esc(t.table)}</b> (${t.row_count}): ${t.columns.map((c) => esc(c.name)).join(", ")}`).join("<br>")}
+      </div></section>
+      <section class="panel"><div class="panel-head"><h2>SQL workspace</h2></div><div class="panel-body">
+        <textarea id="sqlbox" rows="5" class="mono" spellcheck="false">SELECT * FROM items LIMIT 100</textarea>
+        <div class="row"><button id="run-sql" class="btn" type="button">Run</button><button id="save-query" class="btn ghost" type="button">Save</button></div>
+        <div id="sqlresult"></div>
+      </div></section>
+      <section class="panel"><div class="panel-head"><h2>Saved queries</h2></div><div class="panel-body small">
+        ${saved.map((q) => `<div class="saved-query-item"><span data-load-query="${esc(q.sql)}" class="link" style="cursor:pointer">${esc(q.name)}</span><button type="button" class="btn sm danger" data-del-query="${q.id}">Delete</button></div>`).join("") || '<div class="muted">None yet.</div>'}
+      </div></section>`;
+  }
+
+  /* ================= custom dashboards & Chart.js (DataPilot port) ================= */
+  const chartInstances = {};
+  function drawChart(canvas, w) {
+    if (typeof Chart === "undefined") return;
+    if (chartInstances[canvas.id]) chartInstances[canvas.id].destroy();
+    const { columns, rows } = w.result;
+    const xi = columns.indexOf(w.x);
+    const yi = columns.indexOf(w.y);
+    if (xi === -1 || yi === -1) return;
+    const labels = rows.map((r) => r[xi]);
+    const data = rows.map((r) => r[yi]);
+    const type = w.chart === "scatter" ? "scatter" : w.chart === "line" ? "line" : w.chart === "pie" ? "pie" : "bar";
+    const palette = ["#dc2626", "#0f766e", "#2563eb", "#d97706", "#9333ea", "#e11d48", "#16a34a", "#0891b2"];
+    const dataset = type === "scatter"
+      ? { data: rows.map((r) => ({ x: r[xi], y: r[yi] })), label: w.y, backgroundColor: "#dc2626" }
+      : type === "pie"
+        ? { data, label: w.y, backgroundColor: rows.map((_, i) => palette[i % palette.length]) }
+        : { data, label: w.y, backgroundColor: w.color || "#dc2626", borderColor: w.color || "#dc2626" };
+    chartInstances[canvas.id] = new Chart(canvas.getContext("2d"), {
+      type,
+      data: { labels, datasets: [dataset] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: type === "pie" } },
+      },
+    });
+  }
+
+  async function viewDashboards(arg) {
+    document.title = "Custom Dashboards — Redora";
+    const list = await api("/dashboards");
+    const sel = arg || list[0]?.id || "";
+    const dashView = sel ? await api(`/dashboards/${sel}/render`) : null;
+
+    after(() => {
+      $("#dash-select")?.addEventListener("change", (e) => {
+        location.hash = `#/dashboards/${e.target.value}`;
+      });
+      $("#dash-delete")?.addEventListener("click", async () => {
+        if (!confirm("Delete this dashboard?")) return;
+        await api(`/dashboards/${sel}`, { method: "DELETE" });
+        toast("Dashboard deleted.");
+        location.hash = "#/dashboards";
+      });
+      (dashView?.widgets || []).forEach((w, i) => {
+        if (w.error || !w.result) return;
+        const el = document.getElementById(`widget-${i}`);
+        if (el) drawChart(el, w);
+      });
+    });
+
+    return `${pageHead("Custom Dashboards", "Charts pinned from the Data & SQL workspace.", '<a class="btn ghost" href="#/data">+ New Query / Chart</a>')}
+      <div class="row" style="margin-bottom:16px">
+        <select id="dash-select">${!list.length ? '<option value="">None yet — add charts from Data & SQL</option>' : ""}
+          ${list.map((d) => `<option value="${d.id}" ${String(d.id) === String(sel) ? "selected" : ""}>${esc(d.name)} (${d.widgets})</option>`).join("")}</select>
+        ${sel ? '<button id="dash-delete" type="button" class="btn sm danger">Delete</button>' : ""}
+      </div>
+      ${(dashView?.widgets || []).map((w, i) => `
+        <section class="panel"><div class="panel-head"><h2>${esc(w.title)}</h2></div><div class="panel-body">
+          ${w.error ? `<div class="form-error">${esc(w.error)}</div>` : `<div class="chart-wrap"><canvas id="widget-${i}"></canvas></div>`}
+        </div></section>`).join("") || (list.length ? '<div class="empty">This dashboard has no widgets.</div>' : '<div class="empty">No custom dashboards yet. Run a query in <a href="#/data">Data & SQL</a> and click "Add to dashboard".</div>')}`;
   }
 
   /* ================= stock-take (cycle count) sheets ================= */

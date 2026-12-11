@@ -19,6 +19,8 @@ const {
   AlertConfig,
   WriteOffRequest,
   Indent,
+  SavedQuery,
+  Dashboard,
   hashPassword,
   verifyPassword,
   ensureAdmin,
@@ -27,6 +29,9 @@ const {
   seedAlertConfig,
   seedSampleCatalog,
 } = require("./db");
+const queryEngine = require("./lib/queryEngine");
+const nl2sql = require("./lib/nl2sql");
+const llm = require("./lib/llm");
 
 const PORT = process.env.PORT || 3000;
 const PROD = process.env.NODE_ENV === "production";
@@ -44,7 +49,7 @@ app.use((req, res, next) => {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "same-origin",
     "Content-Security-Policy":
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; frame-ancestors 'none'",
   });
   next();
 });
@@ -1708,6 +1713,151 @@ app.get(
       month,
       items: Object.values(consumptionByItem),
     });
+  })
+);
+
+/* ----- Ad-Hoc SQL, NL->SQL & Custom Dashboards (DataPilot Port) ----- */
+app.post(
+  "/api/query/run",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    try {
+      res.json(await queryEngine.run(str(req.body.sql, 4000)));
+    } catch (e) {
+      if (e instanceof queryEngine.SQLError) return res.status(400).json({ error: e.message });
+      throw e;
+    }
+  })
+);
+
+app.get(
+  "/api/query/schema",
+  authMiddleware,
+  adminOnly,
+  ha(async (_req, res) => {
+    res.json(await queryEngine.schema());
+  })
+);
+
+app.post(
+  "/api/query/ask",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    try {
+      res.json(await nl2sql.ask(str(req.body.question, 500)));
+    } catch (e) {
+      if (e instanceof llm.LLMUnavailable) return res.status(503).json({ error: e.message });
+      throw e;
+    }
+  })
+);
+
+app.get(
+  "/api/queries",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    res.json(await SavedQuery.find({ owner_id: req.user.id }).sort({ id: -1 }).lean());
+  })
+);
+
+app.post(
+  "/api/queries",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    const name = str(req.body.name, 120);
+    const sql = str(req.body.sql, 4000);
+    if (!name) bad("Name is required.");
+    if (!sql) bad("SQL is required.");
+    const q = await SavedQuery.create({ owner_id: req.user.id, name, sql });
+    res.json({ id: q.id });
+  })
+);
+
+app.delete(
+  "/api/queries/:id",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    await SavedQuery.deleteOne({ id: toInt(req.params.id), owner_id: req.user.id });
+    res.json({ deleted: toInt(req.params.id) });
+  })
+);
+
+app.get(
+  "/api/dashboards",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    const list = await Dashboard.find({ owner_id: req.user.id }).sort({ id: 1 }).lean();
+    res.json(list.map((d) => ({ id: d.id, name: d.name, widgets: d.widgets.length })));
+  })
+);
+
+app.post(
+  "/api/dashboards/add-widget",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    const dashName = str(req.body.dashboard_name, 120);
+    const widget = req.body.widget;
+    if (!dashName) bad("Dashboard name is required.");
+    if (!widget || !str(widget.title, 160) || !str(widget.sql, 4000)) bad("Valid widget title and SQL are required.");
+    const cleanWidget = {
+      title: str(widget.title, 160),
+      sql: str(widget.sql, 4000),
+      chart: ["bar", "line", "scatter", "pie"].includes(widget.chart) ? widget.chart : "bar",
+      x: str(widget.x, 80),
+      y: str(widget.y, 80),
+      color: str(widget.color, 40),
+    };
+    let d = await Dashboard.findOne({ owner_id: req.user.id, name: dashName });
+    if (!d) d = await Dashboard.create({ owner_id: req.user.id, name: dashName, widgets: [cleanWidget] });
+    else {
+      d.widgets.push(cleanWidget);
+      await d.save();
+    }
+    res.json({ id: d.id });
+  })
+);
+
+app.delete(
+  "/api/dashboards/:id",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    await Dashboard.deleteOne({ id: toInt(req.params.id), owner_id: req.user.id });
+    res.json({ deleted: toInt(req.params.id) });
+  })
+);
+
+app.get(
+  "/api/dashboards/:id/render",
+  authMiddleware,
+  adminOnly,
+  ha(async (req, res) => {
+    const d = await Dashboard.findOne({ id: toInt(req.params.id), owner_id: req.user.id });
+    if (!d) notFound("Dashboard not found.");
+    const widgets = [];
+    for (const w of d.widgets) {
+      try {
+        widgets.push({
+          title: w.title,
+          chart: w.chart,
+          x: w.x,
+          y: w.y,
+          color: w.color,
+          result: await queryEngine.run(w.sql, { maxRows: 5000 }),
+          error: null,
+        });
+      } catch (e) {
+        widgets.push({ title: w.title, result: null, error: e.message });
+      }
+    }
+    res.json({ name: d.name, widgets });
   })
 );
 
