@@ -181,6 +181,12 @@ test("All new query and dashboard routes return 403 for non-admin (staff) sessio
       ["POST", "/api/dashboards/add-widget", { dashboard_name: "D", widget: { title: "W", sql: "SELECT 1" } }],
       ["DELETE", "/api/dashboards/1"],
       ["GET", "/api/dashboards/1/render"],
+      ["POST", "/api/items", { name: "Test", category: "Medicine" }],
+      ["PUT", "/api/items/1", { name: "Test", category: "Medicine" }],
+      ["POST", "/api/suppliers", { name: "Test Sup" }],
+      ["PUT", "/api/suppliers/1", { name: "Test Sup" }],
+      ["GET", "/api/alerts/config"],
+      ["POST", "/api/alerts/trigger"],
     ];
 
     activeRole = "staff";

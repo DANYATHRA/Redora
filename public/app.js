@@ -77,7 +77,8 @@
     const m = {
       pending: ["soon", "Pending Central Pharmacy"],
       dispensed: ["ok", "Dispensed (FEFO)"],
-      partially_dispensed: ["low", "Partially Dispensed"],
+      fulfilled: ["ok", "Fulfilled (FEFO)"],
+      partially_dispensed: ["low", "Partially Dispensed (Shortage)"],
       cancelled: ["expired", "Cancelled"],
     }[s] || ["adjust", s];
     return `<span class="badge ${m[0]}">${m[1]}</span>`;
@@ -293,95 +294,59 @@
 
   /* ================= custom portal login ================= */
   function showLogin() {
-    document.title = "Hospital Staff Portal — Redora";
+    document.title = "Sign in — Redora";
     $("#app").innerHTML = `
       <div class="portal-wrap">
-        <div class="portal-container">
-          <!-- Left Hero Section -->
-          <div class="portal-hero">
+        <div class="portal-card-clean">
+          <div class="portal-brand-head">
+            <span class="logo"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></span>
             <div>
-              <div class="hero-brand">
-                <span class="hero-cross">
-                  <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg>
-                </span>
-                Redora
-              </div>
-              <p class="hero-desc">
-                High-security hospital inventory system for tracking medicines, consumables, surgical supplies, and equipment across multi-store branches.
-              </p>
-              <div class="portal-features">
-                <div class="portal-feature-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                  <span>Role-based access & permanent audit logging</span>
-                </div>
-                <div class="portal-feature-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                  <span>Real-time expiry & low stock safeguards</span>
-                </div>
-                <div class="portal-feature-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM9 9h6v6H9z"/></svg>
-                  <span>Barcode, QR & multi-store stock transfers</span>
-                </div>
-              </div>
-            </div>
-            <div class="portal-hero-foot">
-              <span class="live-dot"></span>
-              <span>Hospital Database Online · Cloud Connected</span>
+              <div class="portal-brand-title">Redora</div>
+              <div class="small muted">Central Pharmacy Inventory · Select access level</div>
             </div>
           </div>
+          <p class="portal-subhead">Role-verified sign in for Central Pharmacy operations and oversight.</p>
 
-          <!-- Right Login Form -->
-          <div class="portal-form-pane">
-            <h2 id="portal-title">Administrator Portal</h2>
-            <p class="subtag" id="portal-subtitle">Access hospital master inventory, security controls, and audit trails</p>
-
-            <div class="quick-role-selector">
-              <button type="button" class="role-card-btn role-admin active" id="chip-admin" data-role="admin">
-                <div class="rc-top">
-                  <span class="rc-icon">🛡️</span>
-                  <span class="rc-badge">Admin</span>
-                </div>
-                <div class="rc-title">Administrator</div>
-                <div class="rc-desc">Store Manager / Chief Pharmacist</div>
-              </button>
-
-              <button type="button" class="role-card-btn role-staff" id="chip-staff" data-role="staff">
-                <div class="rc-top">
-                  <span class="rc-icon">💊</span>
-                  <span class="rc-badge">Staff</span>
-                </div>
-                <div class="rc-title">Pharmacy Staff</div>
-                <div class="rc-desc">Dispensing & Ward Orders</div>
-              </button>
-            </div>
-
-            <div class="role-scope-callout" id="role-scope-desc">
-              <div>
-                <div style="font-weight:700;margin-bottom:4px;color:#991b1b">🛡️ Administrator Authority (Full Control):</div>
-                <ul class="role-rules-list">
-                  <li><span class="icon-yes">✓</span> Manage user accounts, roles & system security</li>
-                  <li><span class="icon-yes">✓</span> Review & approve staff write-off requests</li>
-                  <li><span class="icon-yes">✓</span> Full financial costs & total inventory valuation</li>
-                  <li><span class="icon-yes">✓</span> Manual physical count corrections & deactivations</li>
-                </ul>
+          <div class="quick-role-selector">
+            <button type="button" class="role-card-btn role-admin active" id="chip-admin" data-role="admin">
+              <div class="rc-top">
+                <span class="rc-icon">🛡️</span>
+                <span class="rc-badge">Admin</span>
               </div>
-            </div>
+              <div class="rc-title">Administrator</div>
+              <div class="rc-desc">Chief Pharmacist / Manager</div>
+            </button>
 
-            <form id="login-form" novalidate>
-              <div class="form-error" role="alert"></div>
-              <label class="field">Username or Email
-                <input type="text" name="username" id="login-user" value="admin" autocomplete="username" autocapitalize="none" required placeholder="admin or email">
-              </label>
-              <label class="field">Password
-                <input type="password" name="password" id="login-pass" value="Redora@123" autocomplete="current-password" required placeholder="••••••••">
-              </label>
-              <button class="btn block" id="login-submit-btn" type="submit" style="margin-top:8px">Sign In to Administrator Console →</button>
-              <div class="login-extra">
-                <a href="#/forgot-password" class="muted small" data-action="forgot-password">Forgot password?</a>
-                <span class="muted small">Redora v1.4 Role Guard</span>
+            <button type="button" class="role-card-btn role-staff" id="chip-staff" data-role="staff">
+              <div class="rc-top">
+                <span class="rc-icon">💊</span>
+                <span class="rc-badge">Staff</span>
               </div>
-            </form>
+              <div class="rc-title">Pharmacy Staff</div>
+              <div class="rc-desc">Dispensing & Ward Orders</div>
+            </button>
           </div>
+
+          <div class="portal-signing-badge" id="role-scope-desc">
+            <span>Signing in as <strong>Administrator</strong></span>
+            <span>Full Control</span>
+          </div>
+
+          <form id="login-form" novalidate>
+            <div class="form-error" role="alert"></div>
+            <input type="hidden" name="role" id="login-role" value="admin">
+            <label class="field">Username or Email
+              <input type="text" name="username" id="login-user" value="admin" autocomplete="username" autocapitalize="none" required placeholder="e.g. admin">
+            </label>
+            <label class="field">Password
+              <input type="password" name="password" id="login-pass" value="Redora@123" autocomplete="current-password" required placeholder="••••••••">
+            </label>
+            <button class="btn block pill-cta" id="login-submit-btn" type="submit" style="margin-top:6px">Sign in</button>
+            <div class="login-extra" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+              <a href="#/forgot-password" class="muted small" data-action="forgot-password">Forgot password?</a>
+              <span class="muted small">12h HttpOnly Session · Rate Limited</span>
+            </div>
+          </form>
         </div>
       </div>
     `;
@@ -389,31 +354,21 @@
     const form = $("#login-form");
     const uInput = $("#login-user");
     const pInput = $("#login-pass");
+    const rInput = $("#login-role");
     const chipAdmin = $("#chip-admin");
     const chipStaff = $("#chip-staff");
-    const pTitle = $("#portal-title");
-    const pSubtitle = $("#portal-subtitle");
     const pDesc = $("#role-scope-desc");
     const submitBtn = $("#login-submit-btn");
 
     chipAdmin.addEventListener("click", () => {
       chipAdmin.classList.add("active");
       chipStaff.classList.remove("active");
-      pTitle.textContent = "Administrator Portal";
-      pSubtitle.textContent = "Store Manager / Chief Pharmacist — Governance, audits & system security";
-      pDesc.innerHTML = `
-        <div>
-          <div style="font-weight:700;margin-bottom:4px;color:#991b1b">🛡️ Administrator Authority (Full Control):</div>
-          <ul class="role-rules-list">
-            <li><span class="icon-yes">✓</span> Manage user accounts, roles & system security</li>
-            <li><span class="icon-yes">✓</span> Review & approve staff write-off requests</li>
-            <li><span class="icon-yes">✓</span> Full financial costs & total inventory valuation</li>
-            <li><span class="icon-yes">✓</span> Manual physical count corrections & deactivations</li>
-          </ul>
-        </div>
-      `;
-      submitBtn.textContent = "Sign In to Administrator Console →";
-      submitBtn.className = "btn block";
+      rInput.value = "admin";
+      pDesc.className = "portal-signing-badge";
+      pDesc.innerHTML = '<span>Signing in as <strong>Administrator</strong></span><span>Full Control</span>';
+      submitBtn.style.background = "";
+      submitBtn.style.borderColor = "";
+      uInput.placeholder = "e.g. admin";
       uInput.value = "admin";
       pInput.value = "Redora@123";
     });
@@ -421,23 +376,12 @@
     chipStaff.addEventListener("click", () => {
       chipStaff.classList.add("active");
       chipAdmin.classList.remove("active");
-      pTitle.textContent = "Pharmacy & Ward Staff Portal";
-      pSubtitle.textContent = "Dispensing Pharmacist / Storekeeper / Nurse — Daily physical operations";
-      pDesc.innerHTML = `
-        <div>
-          <div style="font-weight:700;margin-bottom:4px;color:#0369a1">💊 Pharmacy Staff Mode (Daily Operations):</div>
-          <ul class="role-rules-list">
-            <li><span class="icon-yes">✓</span> Dispense & issue stock to hospital wards (ICU, OT, OPD)</li>
-            <li><span class="icon-yes">✓</span> Receive deliveries from suppliers & scan barcodes</li>
-            <li><span class="icon-yes">✓</span> Submit damaged/expired write-off requests for approval</li>
-            <li><span class="icon-no">✕</span> Purchase prices & valuations hidden for loss prevention</li>
-            <li><span class="icon-no">✕</span> Silent count alterations & record deletion blocked</li>
-          </ul>
-        </div>
-      `;
-      submitBtn.textContent = "Sign In to Pharmacy Staff Portal →";
-      submitBtn.className = "btn block";
+      rInput.value = "staff";
+      pDesc.className = "portal-signing-badge staff";
+      pDesc.innerHTML = '<span>Signing in as <strong>Pharmacy Staff</strong></span><span>Daily Operations</span>';
       submitBtn.style.background = "#0284c7";
+      submitBtn.style.borderColor = "#0284c7";
+      uInput.placeholder = "e.g. staff";
       uInput.value = "staff";
       pInput.value = "Redora@123";
     });
@@ -460,23 +404,32 @@
       ["stock-out", "Issue", "out"],
     ];
     const opsLinks = [
-      ["transfers", "Stock Transfers", "transfers"],
+      ["stock-out?mode=return", "Ward Returns", "returns"],
+      ["transfers", "Transfers", "transfers"],
+      ["history?type=writeoff", "Write-offs", "out"],
       ["purchase-orders", "Purchase Orders", "po"],
-      ...(isAdmin ? [["stock-take", "Cycle Counts", "stocktake"]] : []),
-      ["suppliers", "Suppliers", "suppliers"],
+      ...(isAdmin ? [["stock-take", "Cycle Count", "stocktake"]] : []),
     ];
     const analyticsLinks = [
       ["reports", isAdmin ? "Reports & Valuation" : "Consumption Reports", "reports"],
-      ...(isAdmin ? [["data", "Data & SQL", "data"], ["dashboards", "Custom Dashboards", "dashboards"]] : []),
       ["history", "History & Shifts", "history"],
-      ["settings", "Settings", "settings"],
+      ...(isAdmin ? [
+        ["data", "Data & SQL", "data"],
+        ["dashboards", "Custom Dashboards", "dashboards"],
+        ["suppliers", "Suppliers", "suppliers"],
+        ["settings?tab=depts", "Departments & Stores", "settings"],
+        ["settings?tab=users", "Users & Roles", "settings"],
+        ["settings?tab=alerts", "Alert Settings", "settings"],
+      ] : [
+        ["settings", "Account Settings", "settings"],
+      ]),
     ];
 
     const dropGroup = (label, groupKey, items) => `
       <div class="nav-drop" data-drop="${groupKey}">
         <button type="button" class="nav-drop-btn" data-toggle-drop="${groupKey}">${label} <span style="font-size:0.7rem">▾</span></button>
         <div class="nav-drop-menu">
-          ${items.map(([h, l, icon]) => `<a href="#/${h}" data-nav="${h}">${ICONS[icon]}<span>${l}</span></a>`).join("")}
+          ${items.map(([h, l, icon]) => `<a href="#/${h}" data-nav="${h.split("?")[0]}">${ICONS[icon]}<span>${l}</span></a>`).join("")}
         </div>
       </div>`;
 
@@ -484,12 +437,11 @@
       <div class="top-utility-bar">
         <div class="top-utility-inner">
           <div class="top-utility-left">
-            <span class="top-utility-item">✉️ pharmacy@redora.hospital</span>
-            <span class="top-utility-item">📞 Central Pharmacy Desk</span>
+            <span class="top-utility-item">🏥 <strong>Redora</strong> — Central General Hospital · Central Pharmacy</span>
           </div>
           <div class="top-utility-right">
-            <span class="role-pill-top ${isAdmin ? "admin" : "staff"}">${isAdmin ? "🛡️ Administrator" : "💊 Pharmacy Staff"}</span>
             <span class="top-utility-item"><strong>${esc(u.name)}</strong></span>
+            <span class="role-pill-top ${isAdmin ? "admin" : "staff"}">${isAdmin ? "🛡️ Administrator" : "💊 Pharmacy Staff"}</span>
             <button type="button" class="top-signout-btn" data-action="logout">Sign out</button>
           </div>
         </div>
@@ -558,7 +510,7 @@
     "stock-take": viewStockTake,
     history: (_a, p) => viewHistory(p),
     suppliers: viewSuppliers,
-    settings: viewSettings,
+    settings: (_a, p) => viewSettings(p),
   };
 
   async function route() {
@@ -765,35 +717,52 @@
       .join("");
 
     const showcaseItems = (allItems || []).slice(0, 8);
+    let dashShowcaseMode = "cards";
+    const renderDashShowcase = () => {
+      const container = $("#dash-showcase-body");
+      if (!container) return;
+      if (dashShowcaseMode === "table") {
+        container.innerHTML = `<div class="panel"><div class="table-wrap"><table><thead><tr><th>Item</th><th>Category</th><th class="right">Available</th><th class="right">Reorder at</th><th>Status</th><th>Location</th></tr></thead><tbody>${showcaseItems.map((it) => `
+          <tr><td><a class="link" href="#/items/${it.id}">${esc(it.name)}</a><span class="sub">${esc(it.code || "SKU")}</span></td><td>${esc(it.category)}</td><td class="right num"><strong>${it.available_stock}</strong> <span class="muted small">${esc(it.unit)}</span></td><td class="right num">${it.reorder_level}</td><td>${statusBadge(it.status)}</td><td>${esc(it.storage_location || "Main Central Pharmacy")}</td></tr>
+        `).join("")}</tbody></table></div></div>`;
+      } else {
+        container.innerHTML = `<div class="product-grid">${showcaseItems.map((it) => `
+          <div class="product-card">
+            <div>
+              <div class="product-card-top">
+                <span style="font-size:1.7rem">${catIcons[it.category] || "💊"}</span>
+                ${statusBadge(it.status)}
+              </div>
+              <div class="product-cat">${esc(it.category)} · ${esc(it.code || "SKU")}</div>
+              <a class="product-name" href="#/items/${it.id}">${esc(it.name)}</a>
+              <div class="product-meta">${esc(it.storage_location || "Main Central Pharmacy")}</div>
+            </div>
+            <div>
+              <div class="product-stock-row">
+                <span class="product-qty">${it.available_stock} <span class="small muted" style="font-weight:500">${esc(it.unit)}</span></span>
+                <span class="small muted">Reorder: ${it.reorder_level}</span>
+              </div>
+              <div class="product-card-actions">
+                <a href="#/items/${it.id}" class="btn sm ghost">Batches</a>
+                <a href="#/stock-out?item=${it.id}" class="btn sm">Issue</a>
+              </div>
+            </div>
+          </div>`).join("")}</div>`;
+      }
+    };
     const showcaseCards = showcaseItems.length
-      ? `<div class="section-center-head" style="margin-top:24px">
-          <div class="section-kicker">Our Pharmacy Inventory</div>
-          <h2 class="section-title">${t.items} Hospital Stock Items</h2>
+      ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:24px 0 14px;flex-wrap:wrap;gap:10px">
+          <div>
+            <div class="section-kicker">Our Pharmacy Inventory</div>
+            <h2 class="section-title" style="margin:0">Active Hospital Stock & Supplies (${t.items})</h2>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" id="dash-v-cards" class="btn sm">Cards</button>
+            <button type="button" id="dash-v-table" class="btn sm ghost">Table</button>
+            <a href="#/items" class="btn sm ghost">View all →</a>
+          </div>
         </div>
-        <div class="product-grid">
-          ${showcaseItems.map((it) => `
-            <div class="product-card">
-              <div>
-                <div class="product-card-top">
-                  <span style="font-size:1.7rem">${catIcons[it.category] || "💊"}</span>
-                  ${statusBadge(it.status)}
-                </div>
-                <div class="product-cat">${esc(it.category)} · ${esc(it.code || "SKU")}</div>
-                <a class="product-name" href="#/items/${it.id}">${esc(it.name)}</a>
-                <div class="product-meta">${esc(it.storage_location || "Main Central Pharmacy")}</div>
-              </div>
-              <div>
-                <div class="product-stock-row">
-                  <span class="product-qty">${it.available_stock} <span class="small muted" style="font-weight:500">${esc(it.unit)}</span></span>
-                  <span class="small muted">Reorder: ${it.reorder_level}</span>
-                </div>
-                <div class="product-card-actions">
-                  <a href="#/items/${it.id}" class="btn sm ghost">View Batches</a>
-                  <a href="#/stock-out?item=${it.id}" class="btn sm">Issue Stock</a>
-                </div>
-              </div>
-            </div>`).join("")}
-        </div>`
+        <div id="dash-showcase-body"></div>`
       : "";
 
     after(() => {
@@ -806,6 +775,19 @@
         if (cat) p.set("category", cat);
         location.hash = "#/items" + (p.toString() ? "?" + p.toString() : "");
       });
+      renderDashShowcase();
+      $("#dash-v-cards")?.addEventListener("click", () => {
+        dashShowcaseMode = "cards";
+        $("#dash-v-cards").classList.remove("ghost");
+        $("#dash-v-table").classList.add("ghost");
+        renderDashShowcase();
+      });
+      $("#dash-v-table")?.addEventListener("click", () => {
+        dashShowcaseMode = "table";
+        $("#dash-v-table").classList.remove("ghost");
+        $("#dash-v-cards").classList.add("ghost");
+        renderDashShowcase();
+      });
     });
 
     return `
@@ -814,13 +796,13 @@
         <svg class="hero-decor-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
         <div class="pharmacy-hero-inner">
           <span class="pharmacy-hero-kicker">Redora Central Hospital Pharmacy · ${isAdmin ? "Administrator Console" : "Staff Dispensing Mode"}</span>
-          <h1>Hospital Medicines & Critical Stock</h1>
+          <h1>What are you looking for today?</h1>
           <form class="hero-search-pill" id="hero-search-form">
             <select id="hero-cat" aria-label="Category filter">
-              <option value="">All category</option>
+              <option value="">All categories</option>
               ${state.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
             </select>
-            <input type="search" id="hero-q" placeholder="Search medicine name, SKU or barcode…">
+            <input type="search" id="hero-q" placeholder="Search for medicines by name, SKU, or barcode…">
             <button type="submit" class="hero-search-submit" aria-label="Search">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </button>
@@ -847,35 +829,35 @@
       ${alertBanner}
 
       <section class="promo-cards">
-        <a class="promo-card c1" href="#/items">
-          <div>
-            <div class="promo-tag">Master Catalogue</div>
-            <div class="promo-title">${t.items} Active Medicines & Supplies</div>
-            <div class="promo-sub">Browse all stock, locations & batches</div>
-          </div>
-          <div class="promo-foot"><span class="promo-arrow">→</span> Open Catalogue</div>
-        </a>
-        <a class="promo-card c2" href="#/indents">
+        <a class="promo-card c1" href="#/indents">
           <div>
             <div class="promo-tag">Central Dispatch</div>
             <div class="promo-title">${t.pending_indents || 0} Pending Ward Indents</div>
-            <div class="promo-sub">1-click FEFO dispensing & print slips</div>
+            <div class="promo-sub">STAT & urgent ward requisitions</div>
           </div>
           <div class="promo-foot"><span class="promo-arrow">→</span> View Queue</div>
         </a>
-        <a class="promo-card c3" href="#/items?status=expiring">
+        <a class="promo-card c2" href="#/items?status=expiring">
           <div>
             <div class="promo-tag">Shelf-Life Guard</div>
-            <div class="promo-title">${t.expiring} Expiring · ${t.expired} Expired</div>
-            <div class="promo-sub">Within ${d.expiryWarnDays} days alert window</div>
+            <div class="promo-title">${t.expiring + t.expired} Expiring / Expired</div>
+            <div class="promo-sub">${t.expiring} expiring (${d.expiryWarnDays}d) · ${t.expired} expired</div>
           </div>
           <div class="promo-foot"><span class="promo-arrow">→</span> Check Batches</div>
         </a>
+        <a class="promo-card c3" href="#/items?status=low">
+          <div>
+            <div class="promo-tag">Stock Replenishment</div>
+            <div class="promo-title">${t.low + t.out} Low / Out of Stock</div>
+            <div class="promo-sub">${t.low} below reorder · ${t.out} out of stock</div>
+          </div>
+          <div class="promo-foot"><span class="promo-arrow">→</span> Review Items</div>
+        </a>
         <a class="promo-card c4" href="#/purchase-orders">
           <div>
-            <div class="promo-tag">Procurement & Alerts</div>
-            <div class="promo-title">${t.low} Low · ${t.out} Out · ${t.pending_pos || 0} POs</div>
-            <div class="promo-sub">Reorder depleted hospital supplies</div>
+            <div class="promo-tag">Procurement</div>
+            <div class="promo-title">${t.pending_pos || 0} Active Purchase Orders</div>
+            <div class="promo-sub">${t.items} active catalogue items</div>
           </div>
           <div class="promo-foot"><span class="promo-arrow">→</span> Manage Orders</div>
         </a>
@@ -963,9 +945,10 @@
       $("#v-table").addEventListener("click", () => { f.view = "table"; $("#v-table").classList.remove("ghost"); $("#v-cards").classList.add("ghost"); draw(); });
       draw();
     });
+    const isAdmin = state.user.role === "admin";
     const st = [["", "All statuses"], ["ok", "In stock"], ["low", "Low stock"], ["out", "Out of stock"], ["expiring", "Expiring soon"], ["expired", "Has expired stock"]];
     return `${pageHead("Items & stock", "Full catalogue of hospital medicines and supplies",
-      `<button class="btn ghost" data-action="open-barcode-scan">${ICONS.barcode} Scan barcode</button><a class="btn ghost" href="/api/export/items.csv">Export CSV</a><button class="btn" data-action="new-item">+ Add item</button>`)}
+      `<button class="btn ghost" data-action="open-barcode-scan">${ICONS.barcode} Scan barcode</button><a class="btn ghost" href="/api/export/items.csv">Export CSV</a>${isAdmin ? '<button class="btn" data-action="new-item">+ Add item</button>' : ""}`)}
       <section class="panel"><div class="toolbar">
         <input type="search" id="f-q" placeholder="Search by name, code or barcode…" value="${esc(f.q)}" aria-label="Search items">
         <select id="f-cat" aria-label="Category"><option value="">All categories</option>${state.categories.map((c) => `<option${c === f.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
@@ -1044,7 +1027,7 @@
 
     return `<a class="back" href="#/items">← All items</a>
       ${pageHead(item.name, [item.code, item.barcode ? `Barcode: ${item.barcode}` : null, item.category].filter(Boolean).join(" · "),
-        `<a class="btn" href="#/stock-in?item=${item.id}">Receive stock</a><a class="btn ghost" href="#/stock-out?item=${item.id}">Issue stock</a><button class="btn ghost" data-action="edit-item">Edit</button>${isAdmin ? '<button class="btn danger" data-action="deactivate-item">Deactivate</button>' : ""}`)}
+        `<a class="btn" href="#/stock-in?item=${item.id}">Receive stock</a><a class="btn ghost" href="#/stock-out?item=${item.id}">Issue stock</a>${isAdmin ? '<button class="btn ghost" data-action="edit-item">Edit</button><button class="btn danger" data-action="deactivate-item">Deactivate</button>' : ""}`)}
       <div class="facts">
         <div class="fact"><div class="l">Available</div><div class="v">${item.available_stock} ${esc(item.unit)}</div><div>${statusBadge(item.status)}</div></div>
         <div class="fact"><div class="l">Reorder level</div><div class="v">${item.reorder_level}</div></div>
@@ -1133,7 +1116,7 @@
       });
     });
     return `${pageHead("Receive stock", "Record a delivery from a supplier into a store", `<button class="btn ghost" data-action="open-barcode-scan">${ICONS.barcode} Scan item barcode</button>`)}
-      <div class="cols2" style="align-items:start">
+      <div class="cols2" style="align-items:start" id="settings-sec-depts">
         <section class="panel"><div class="panel-body"><form id="in-form" novalidate><div class="form-error" role="alert"></div>
           <div class="grid2">
             <label class="field">Store / Branch<select name="store_id">${options(stores, "id", (s) => s.name, 1)}</select></label>
@@ -1189,9 +1172,12 @@
         toast("Stock issued.");
         reload();
       });
+      if (params.get("mode") === "return") {
+        openStockReturnModal(items, depts, stores);
+      }
     });
     return `${pageHead("Issue stock", "Dispense medicine or supplies to a hospital ward or clinic", `<button class="btn ghost" data-action="return-stock">↩ Return from Ward</button><button class="btn ghost" data-action="open-barcode-scan">${ICONS.barcode} Scan item barcode</button>`)}
-      <div class="cols2" style="align-items:start">
+      <div class="cols2" style="align-items:start" id="settings-sec-depts">
         <section class="panel"><div class="panel-body"><form id="out-form" novalidate><div class="form-error" role="alert"></div>
           <div class="grid2">
             <label class="field">From store<select name="store_id">${options(stores, "id", (s) => s.name, 1)}</select></label>
@@ -1347,7 +1333,8 @@
           <select id="f-ind-status" aria-label="Filter status">
             <option value=""${statusFilter === "" ? " selected" : ""}>All statuses</option>
             <option value="pending"${statusFilter === "pending" ? " selected" : ""}>Pending Dispensing</option>
-            <option value="dispensed"${statusFilter === "dispensed" ? " selected" : ""}>Dispensed (FEFO)</option>
+            <option value="partially_dispensed"${statusFilter === "partially_dispensed" ? " selected" : ""}>Partially Dispensed (Shortage)</option>
+            <option value="fulfilled"${statusFilter === "fulfilled" ? " selected" : ""}>Fulfilled (FEFO)</option>
             <option value="cancelled"${statusFilter === "cancelled" ? " selected" : ""}>Cancelled</option>
           </select>
           <select id="f-ind-priority" aria-label="Filter priority">
@@ -1380,14 +1367,22 @@
   async function viewIndentDetail(id) {
     const ind = await api("/indents/" + id);
     document.title = `${ind.indent_number} — Redora`;
+    const isOpen = ind.status === "pending" || ind.status === "partially_dispensed";
+    const shortageItems = (ind.items || []).filter((it) => it.shortage_qty > 0);
+    const shortageBanner = shortageItems.length
+      ? `<div class="alert-banner warn" style="margin-bottom:16px">
+          <span>⚠️ <strong>Shortage Flagged:</strong> ${shortageItems.map((it) => `${esc(it.item_name)} (short ${it.shortage_qty} ${esc(it.unit || "")})`).join(", ")}. Indent stays open until fulfilled.</span>
+        </div>`
+      : "";
 
     return `<a class="back" href="#/indents">← All ward indents</a>
       ${pageHead(
         `Ward Indent ${ind.indent_number}`,
         `Requisition for ${esc(ind.department_name)} · Status: ${ind.status.toUpperCase()}`,
         `<button class="btn ghost" data-action="print-slip">${ICONS.print} Print Dispense Slip</button>` +
-        (ind.status === "pending" ? ` <button class="btn" data-action="dispense-indent" data-id="${ind.id}">⚡ Dispense via FEFO</button> <button class="btn danger" data-action="cancel-indent" data-id="${ind.id}">Cancel</button>` : "")
+        (isOpen ? ` <button class="btn" data-action="dispense-indent" data-id="${ind.id}">⚡ Run FEFO Dispense</button> <button class="btn danger" data-action="cancel-indent" data-id="${ind.id}">Cancel</button>` : "")
       )}
+      ${shortageBanner}
       <div class="indent-slip">
         <div class="indent-slip-header">
           <div>
@@ -1421,21 +1416,33 @@
               <tr>
                 <th>Medicine / Item</th>
                 <th class="right">Requested</th>
+                <th class="right">Available</th>
+                <th>FEFO Batch / Batches Issued</th>
                 <th class="right">Dispensed</th>
-                <th>Batches Dispensed (FEFO)</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              ${ind.items.map(it => `<tr>
-                <td><strong>${esc(it.item_name)}</strong></td>
-                <td class="right num"><strong>${it.requested_qty}</strong> <span class="muted small">${esc(it.unit || "")}</span></td>
-                <td class="right num" style="color:#16a34a"><strong>${it.dispensed_qty || 0}</strong> <span class="muted small">${esc(it.unit || "")}</span></td>
-                <td>
-                  ${(it.batches_dispensed && it.batches_dispensed.length)
-                    ? it.batches_dispensed.map(b => `<span class="badge in">Batch <strong>${esc(b.batch_no)}</strong>: ${b.quantity} ${esc(it.unit || "")} (Exp: ${fmtDay(b.expiry_date)})</span> `).join("")
-                    : '<span class="muted small">Awaiting pharmacy fulfillment</span>'}
-                </td>
-              </tr>`).join("")}
+              ${ind.items.map((it) => {
+                const dispensed = it.dispensed_qty || 0;
+                const remaining = Math.max(0, it.requested_qty - dispensed);
+                const lineStatus = remaining === 0
+                  ? '<span class="badge ok">Fulfilled</span>'
+                  : (it.shortage_qty > 0 ? `<span class="badge low">Short ${it.shortage_qty}</span>` : '<span class="badge ordered">Ready</span>');
+                const batchInfo = (it.batches_dispensed && it.batches_dispensed.length)
+                  ? it.batches_dispensed.map((b) => `<span class="badge in">Batch <strong>${esc(b.batch_no)}</strong>: ${b.quantity} ${esc(it.unit || "")} (${b.expiry_date ? `Exp: ${fmtDay(b.expiry_date)}` : "No exp"})</span> `).join("")
+                  : (it.fefo_batch
+                      ? `<span class="badge fefo">★ ${esc(it.fefo_batch.batch_no)} (${it.fefo_batch.expiry_date ? `Exp: ${fmtDay(it.fefo_batch.expiry_date)}` : "No exp"})</span>`
+                      : '<span class="badge expired">No valid stock</span>');
+                return `<tr>
+                  <td><strong>${esc(it.item_name)}</strong></td>
+                  <td class="right num"><strong>${it.requested_qty}</strong> <span class="muted small">${esc(it.unit || "")}</span></td>
+                  <td class="right num">${it.available_stock ?? "—"} <span class="muted small">${esc(it.unit || "")}</span></td>
+                  <td>${batchInfo}</td>
+                  <td class="right num" style="color:#16a34a"><strong>${dispensed}</strong> <span class="muted small">${esc(it.unit || "")}</span></td>
+                  <td>${lineStatus}</td>
+                </tr>`;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -1503,7 +1510,7 @@
     });
 
     return `${pageHead("Stock transfers", "Move stock between central stores, satellite pharmacies and surgical stores")}
-      <div class="cols2" style="align-items:start">
+      <div class="cols2" style="align-items:start" id="settings-sec-depts">
         <section class="panel"><div class="panel-body"><form id="transfer-form" novalidate><div class="form-error" role="alert"></div>
           <div class="grid2">
             <label class="field">Source store (Transfer from)<select name="from_store_id" required>${options(stores, "id", (s) => s.name, 1)}</select></label>
@@ -1771,24 +1778,45 @@
 
   /* ================= data & SQL workspace (DataPilot port) ================= */
   async function viewDataQuery() {
-    document.title = "Data & SQL — Redora";
-    const [schema, saved] = await Promise.all([api("/query/schema"), api("/queries")]);
+    document.title = "Data & SQL Workspace — Redora";
+    const [schema, saved, dashList] = await Promise.all([api("/query/schema"), api("/queries"), api("/dashboards")]);
+    const firstDash = dashList[0]?.id ? await api(`/dashboards/${dashList[0].id}/render`).catch(() => null) : null;
 
     function renderResult(r) {
       const cols = r.columns || [];
       const $out = $("#sqlresult");
       if (!$out) return;
-      $out.innerHTML = `<div class="muted small" style="margin:8px 0">${r.row_count} rows${r.truncated ? " (truncated)" : ""}</div>
+      $out.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0;flex-wrap:wrap;gap:8px">
+          <div class="muted small"><strong>Results · ${r.row_count} row(s)</strong>${r.truncated ? " (capped at 1,000)" : ""}</div>
+          <div style="display:flex;gap:8px">
+            ${cols.length ? '<button type="button" class="btn sm ghost" id="export-sql-csv">Export CSV</button>' : ""}
+          </div>
+        </div>
         <div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
         <tbody>${(r.rows || []).map((row) => `<tr>${row.map((v) => `<td>${esc(String(v ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-        ${cols.length ? `<div class="row" style="margin-top:14px">
+        ${cols.length ? `<div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+          <span class="small muted">Pin as Chart:</span>
           <select id="chart-type">${["bar", "line", "scatter", "pie"].map((c) => `<option value="${c}">${c}</option>`).join("")}</select>
           <span class="small muted">x</span> <select id="chart-x">${cols.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
           <span class="small muted">y</span> <select id="chart-y">${cols.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
-          <button type="button" class="btn sm" id="add-widget-btn">Add to dashboard</button>
+          <button type="button" class="btn sm pill-cta" id="add-widget-btn">+ Add Widget</button>
         </div>` : ""}`;
+
+      $("#export-sql-csv")?.addEventListener("click", () => {
+        const csvEsc = (v) => {
+          const s = v == null ? "" : String(v);
+          return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [cols.map(csvEsc).join(","), ...(r.rows || []).map((row) => row.map(csvEsc).join(","))];
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `redora-query-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
+
       $("#add-widget-btn")?.addEventListener("click", async () => {
-        const dashName = prompt("Add to which dashboard?", "Inventory overview");
+        const dashName = prompt("Add to which dashboard?", dashList[0]?.name || "Inventory overview");
         if (!dashName) return;
         const chart = $("#chart-type").value;
         const x = $("#chart-x").value;
@@ -1802,6 +1830,7 @@
             },
           });
           toast(`Added to "${dashName}".`);
+          reload();
         } catch (e) {
           toast(e.message, true);
         }
@@ -1810,6 +1839,17 @@
 
     after(() => {
       const $sql = $("#sqlbox"), $out = $("#sqlresult"), $q = $("#nlquestion"), $ai = $("#nlresult");
+
+      $("#tab-mode-ai")?.addEventListener("click", () => {
+        $("#tab-mode-ai").classList.remove("ghost");
+        $("#tab-mode-sql").classList.add("ghost");
+        $("#nlquestion").focus();
+      });
+      $("#tab-mode-sql")?.addEventListener("click", () => {
+        $("#tab-mode-sql").classList.remove("ghost");
+        $("#tab-mode-ai").classList.add("ghost");
+        $sql.focus();
+      });
 
       $("#run-sql").addEventListener("click", async () => {
         $out.innerHTML = '<p class="muted">Running…</p>';
@@ -1866,25 +1906,48 @@
           }
         })
       );
+
+      (firstDash?.widgets || []).slice(0, 3).forEach((w, i) => {
+        if (w.error || !w.result) return;
+        const el = document.getElementById(`preview-widget-${i}`);
+        if (el) drawChart(el, w);
+      });
     });
 
-    return `${pageHead("Data & SQL", "Ask your data in plain English, or write SQL directly — read-only, admin only.")}
+    return `${pageHead("Data & SQL Workspace", "Read-only queries over inventory snapshots · credentials & user tables excluded · 1,000 row cap · 8s timeout", '<a class="btn ghost" href="#/dashboards">Open Custom Dashboards →</a>')}
+      <div class="row" style="margin-bottom:14px">
+        <button type="button" id="tab-mode-ai" class="btn sm pill-cta">Ask in Plain English</button>
+        <button type="button" id="tab-mode-sql" class="btn sm ghost pill-cta">Write SQL</button>
+      </div>
       <section class="panel"><div class="panel-body">
-        <div class="row"><input type="text" id="nlquestion" style="flex:1;min-width:240px" placeholder="e.g. Which items are below reorder level?">
-        <button id="ask-ai" class="btn" type="button">Ask</button></div>
-        <div id="nlresult" class="small"></div>
+        <div class="ai-prompt-bar">
+          <span style="background:#dc2626;color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none">+</span>
+          <input type="text" id="nlquestion" placeholder="Ask Gemini in plain English — e.g. Which items are below reorder level?">
+          <button id="ask-ai" class="btn sm" type="button">Ask Gemini</button>
+        </div>
+        <div id="nlresult" class="small" style="margin-top:8px"></div>
       </div></section>
-      <section class="panel"><div class="panel-head"><h2>Schema</h2></div><div class="panel-body small">
-        ${schema.map((t) => `<b>${esc(t.table)}</b> (${t.row_count}): ${t.columns.map((c) => esc(c.name)).join(", ")}`).join("<br>")}
-      </div></section>
-      <section class="panel"><div class="panel-head"><h2>SQL workspace</h2></div><div class="panel-body">
-        <textarea id="sqlbox" rows="5" class="mono" spellcheck="false">SELECT * FROM items LIMIT 100</textarea>
-        <div class="row"><button id="run-sql" class="btn" type="button">Run</button><button id="save-query" class="btn ghost" type="button">Save</button></div>
+      <section class="panel"><div class="panel-head"><h2>SQL Workspace</h2><span class="small muted">Single SELECT / CTE only · Read-only AlaSQL</span></div><div class="panel-body">
+        <textarea id="sqlbox" rows="5" class="mono sql-editor-box" spellcheck="false">SELECT category, COUNT(*) AS item_count FROM items GROUP BY category</textarea>
+        <div class="row"><button id="run-sql" class="btn pill-cta" type="button">Run SQL</button><button id="save-query" class="btn ghost pill-cta" type="button">Save Query</button></div>
         <div id="sqlresult"></div>
       </div></section>
-      <section class="panel"><div class="panel-head"><h2>Saved queries</h2></div><div class="panel-body small">
-        ${saved.map((q) => `<div class="saved-query-item"><span data-load-query="${esc(q.sql)}" class="link" style="cursor:pointer">${esc(q.name)}</span><button type="button" class="btn sm danger" data-del-query="${q.id}">Delete</button></div>`).join("") || '<div class="muted">None yet.</div>'}
-      </div></section>`;
+      <section class="panel"><div class="panel-head"><h2>Saved Queries & Schema</h2></div><div class="panel-body small">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          ${saved.map((q) => `<span class="saved-chip"><span data-load-query="${esc(q.sql)}" style="cursor:pointer">${esc(q.name)}</span><button type="button" class="chip-del" data-del-query="${q.id}" title="Delete">×</button></span>`).join("") || '<span class="muted">No saved queries yet.</span>'}
+        </div>
+        <details>
+          <summary style="cursor:pointer;font-weight:600;color:var(--brand-deep)">View Queryable Tables (${schema.length})</summary>
+          <div style="margin-top:8px;line-height:1.6">${schema.map((t) => `<b>${esc(t.table)}</b> (${t.row_count}): ${t.columns.map((c) => esc(c.name)).join(", ")}`).join("<br>")}</div>
+        </details>
+      </div></section>
+      ${(firstDash?.widgets || []).length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px">
+        <h2 style="margin:0">Custom Dashboards (${esc(firstDash.name)})</h2>
+        <a href="#/dashboards" class="btn sm pill-cta">View All Widgets →</a>
+      </div>
+      <div class="dash-grid-3">
+        ${firstDash.widgets.slice(0, 3).map((w, i) => `<section class="panel" style="margin-top:0"><div class="panel-head"><h2>${esc(w.title)}</h2><span class="badge ok">LIVE</span></div><div class="panel-body">${w.error ? `<div class="form-error">${esc(w.error)}</div>` : `<div class="chart-wrap"><canvas id="preview-widget-${i}"></canvas></div>`}</div></section>`).join("")}
+      </div>` : ""}`;
   }
 
   /* ================= custom dashboards & Chart.js (DataPilot port) ================= */
@@ -1945,10 +2008,11 @@
           ${list.map((d) => `<option value="${d.id}" ${String(d.id) === String(sel) ? "selected" : ""}>${esc(d.name)} (${d.widgets})</option>`).join("")}</select>
         ${sel ? '<button id="dash-delete" type="button" class="btn sm danger">Delete</button>' : ""}
       </div>
-      ${(dashView?.widgets || []).map((w, i) => `
-        <section class="panel"><div class="panel-head"><h2>${esc(w.title)}</h2></div><div class="panel-body">
+      <div class="dash-grid-3">${(dashView?.widgets || []).map((w, i) => `
+        <section class="panel" style="margin-top:0"><div class="panel-head"><h2>${esc(w.title)}</h2><span class="badge ok">LIVE</span></div><div class="panel-body">
           ${w.error ? `<div class="form-error">${esc(w.error)}</div>` : `<div class="chart-wrap"><canvas id="widget-${i}"></canvas></div>`}
-        </div></section>`).join("") || (list.length ? '<div class="empty">This dashboard has no widgets.</div>' : '<div class="empty">No custom dashboards yet. Run a query in <a href="#/data">Data & SQL</a> and click "Add to dashboard".</div>')}`;
+        </div></section>`).join("")}</div>
+      ${!(dashView?.widgets || []).length ? (list.length ? '<div class="empty">This dashboard has no widgets.</div>' : '<div class="empty">No custom dashboards yet. Run a query in <a href="#/data">Data & SQL</a> and click "Add to dashboard".</div>') : ""}`;
   }
 
   /* ================= stock-take (cycle count) sheets ================= */
@@ -2033,8 +2097,9 @@
   }
 
   /* ================= history ================= */
-  async function viewHistory() {
+  async function viewHistory(params) {
     document.title = "History — Redora";
+    const initType = params?.get("type") || "";
     const [stores, users] = await Promise.all([
       api("/stores"),
       api("/users/list").catch(() => []),
@@ -2102,12 +2167,13 @@
       <section class="panel"><div class="toolbar">
         <input type="search" id="h-q" placeholder="Search item, batch, reference, department, staff…" aria-label="Search history">
         <select id="h-type" aria-label="Type">
-          <option value="">All movement types</option>
-          <option value="in">Received</option>
-          <option value="out">Issued to wards</option>
-          <option value="transfer">Transferred</option>
-          <option value="writeoff">Written off</option>
-          <option value="adjust">Corrections</option>
+          <option value=""${initType === "" ? " selected" : ""}>All movement types</option>
+          <option value="in"${initType === "in" ? " selected" : ""}>Received</option>
+          <option value="out"${initType === "out" ? " selected" : ""}>Issued to wards</option>
+          <option value="return"${initType === "return" ? " selected" : ""}>Ward returned</option>
+          <option value="transfer"${initType === "transfer" ? " selected" : ""}>Transferred</option>
+          <option value="writeoff"${initType === "writeoff" ? " selected" : ""}>Written off</option>
+          <option value="adjust"${initType === "adjust" ? " selected" : ""}>Corrections</option>
         </select>
         <select id="h-store"><option value="">All stores</option>${options(stores, "id", (s) => s.name)}</select>
         <select id="h-user"><option value="">All staff members</option>${options(users, "id", (u) => `${u.name} (${u.role})`)}</select>
@@ -2128,13 +2194,13 @@
     const suppliers = await api("/suppliers");
     view()._suppliers = suppliers;
     const isAdmin = state.user.role === "admin";
-    return `${pageHead("Suppliers", "Vendors you buy medicines and supplies from", '<button class="btn" data-action="new-supplier">+ Add supplier</button>')}
+    return `${pageHead("Suppliers", "Vendors you buy medicines and supplies from", isAdmin ? '<button class="btn" data-action="new-supplier">+ Add supplier</button>' : "")}
       <section class="panel">${suppliers.length
         ? `<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th><th class="right">Items</th><th></th></tr></thead><tbody>${suppliers
             .map(
               (s) => `<tr><td><strong>${esc(s.name)}</strong>${s.address ? `<span class="sub">${esc(s.address)}</span>` : ""}</td><td>${esc(s.contact_person || "—")}</td>
               <td>${s.phone ? `<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>` : "—"}</td><td>${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : "—"}</td><td class="right num">${s.item_count}</td>
-              <td class="right" style="white-space:nowrap"><button class="btn sm ghost" data-action="edit-supplier" data-id="${s.id}">Edit</button>${isAdmin ? ` <button class="btn sm danger" data-action="delete-supplier" data-id="${s.id}">Remove</button>` : ""}</td></tr>`
+              <td class="right" style="white-space:nowrap">${isAdmin ? `<button class="btn sm ghost" data-action="edit-supplier" data-id="${s.id}">Edit</button> <button class="btn sm danger" data-action="delete-supplier" data-id="${s.id}">Remove</button>` : ""}</td></tr>`
             )
             .join("")}</tbody></table></div>`
         : '<div class="empty">No suppliers yet.</div>'}</section>`;
@@ -2149,9 +2215,10 @@
   }
 
   /* ================= settings ================= */
-  async function viewSettings() {
+  async function viewSettings(params) {
     document.title = "Settings — Redora";
     const isAdmin = state.user.role === "admin";
+    const tab = params?.get("tab") || "";
     const [depts, stores, alerts, users] = await Promise.all([
       api("/departments"),
       api("/stores"),
@@ -2162,6 +2229,10 @@
     view()._stores = stores;
 
     after(() => {
+      if (tab) {
+        const target = $(`#settings-sec-${tab}`);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       const pw = $("#pw-form");
       bindForm(pw, async (data, f) => {
         await api("/me/password", { method: "POST", body: data });
@@ -2193,13 +2264,13 @@
     });
 
     return `${pageHead("Settings", `Signed in as ${state.user.name} (${state.user.username})`)}
-      <div class="cols2" style="align-items:start">
+      <div class="cols2" style="align-items:start" id="settings-sec-depts">
         <section class="panel"><div class="panel-head"><h2>Change password</h2></div><div class="panel-body"><form id="pw-form" novalidate><div class="form-error" role="alert"></div>
           <label class="field">Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
           <label class="field">New password <span class="hint">(8+ characters)</span><input type="password" name="new_password" autocomplete="new-password" minlength="8" required></label>
           <button class="btn" type="submit">Update password</button></form></div></section>
 
-        ${isAdmin ? `<section class="panel"><div class="panel-head"><h2>Email & SMS Alert Notifications</h2></div><div class="panel-body"><form id="alert-config-form" novalidate><div class="form-error" role="alert"></div>
+        ${isAdmin ? `<section class="panel" id="settings-sec-alerts"><div class="panel-head"><h2>Email & SMS Alert Notifications</h2></div><div class="panel-body"><form id="alert-config-form" novalidate><div class="form-error" role="alert"></div>
           <label class="field">Notification Email<input type="email" name="alert_email" value="${esc(alerts.alert_email || "")}" placeholder="pharmacy-alerts@hospital.org" required></label>
           <label class="field">Emergency SMS Number <span class="hint">(optional)</span><input type="text" name="sms_number" value="${esc(alerts.sms_number || "")}" placeholder="+91 98400..."></label>
           <label class="check"><input type="checkbox" name="notify_low_stock"${alerts.notify_low_stock ? " checked" : ""}> Notify on Low Stock</label>
@@ -2211,7 +2282,7 @@
         </form></div></section>` : ""}
       </div>
 
-      <div class="cols2" style="align-items:start">
+      <div class="cols2" style="align-items:start" id="settings-sec-depts">
         <section class="panel"><div class="panel-head"><h2>Hospital stores & branches</h2></div><div class="panel-body">
           <p class="muted small" style="margin-top:0">Stock is received, held and transferred across these store locations.</p>
           <ul style="list-style:none;padding:0;margin:0 0 14px">${stores
@@ -2234,7 +2305,7 @@
           ${isAdmin ? `<form id="dept-form" novalidate><div class="form-error" role="alert"></div><div style="display:flex;gap:8px"><input type="text" name="name" placeholder="New department name" maxlength="80" required style="margin:0"><button class="btn" type="submit">Add</button></div></form>` : ""}</div></section>
       </div>
 
-      ${isAdmin ? `<section class="panel"><div class="panel-head"><h2>Users</h2><button class="btn sm" data-action="new-user">+ Add user</button></div>
+      ${isAdmin ? `<section class="panel" id="settings-sec-users"><div class="panel-head"><h2>Users</h2><button class="btn sm" data-action="new-user">+ Add user</button></div>
         <div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${users
           .map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(u.email || "—")}</td><td>${u.role === "admin" ? "Administrator" : "Staff"}</td><td>${u.active ? '<span class="badge ok">Active</span>' : '<span class="badge adjust">Disabled</span>'}</td>
             <td class="right"><button class="btn sm ghost" data-action="edit-user" data-id="${u.id}">Edit</button></td></tr>`)

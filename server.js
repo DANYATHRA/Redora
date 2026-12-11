@@ -133,13 +133,16 @@ function rateLimiter(max, windowMs, message) {
   return (req, res, next) => {
     const now = Date.now();
     const recent = (hits.get(req.ip) || []).filter((t) => now - t < windowMs);
-    if (recent.length >= max) return res.status(429).json({ error: message });
+    if (recent.length >= max) {
+      const waitMin = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 60000));
+      return res.status(429).json({ error: `${message} Wait ${waitMin} minute(s) before trying again.` });
+    }
     recent.push(now);
     hits.set(req.ip, recent);
     next();
   };
 }
-const loginLimiter = rateLimiter(10, 15 * 60 * 1000, "Too many sign-in attempts. Try again in a few minutes.");
+const loginLimiter = rateLimiter(10, 15 * 60 * 1000, "Too many sign-in attempts (cooldown active).");
 
 function getCookie(req, name) {
   for (const part of (req.headers.cookie || "").split(";")) {
@@ -268,16 +271,22 @@ app.post(
   "/api/login",
   loginLimiter,
   ha(async (req, res) => {
-    const { username, password } = req.body || {};
+    const { username, password, role } = req.body || {};
     const identifier = str(username, 80).toLowerCase().trim();
     if (!identifier) return res.status(400).json({ error: "Username or email is required." });
-    
+
     const user = await User.findOne({
       $or: [{ username: identifier }, { email: identifier }],
       active: 1,
     });
     if (!user || !verifyPassword(String(password || ""), user.password_hash)) {
       return res.status(401).json({ error: "Incorrect username/email or password." });
+    }
+    if (role && ["admin", "staff"].includes(role) && user.role !== role) {
+      const expectedLabel = user.role === "admin" ? "Administrator" : "Pharmacy Staff";
+      return res.status(403).json({
+        error: `This account is registered as ${expectedLabel}. Please switch to the ${expectedLabel} login option.`,
+      });
     }
     const token = crypto.randomBytes(32).toString("hex");
     await new Session({ token_hash: sha(token), user_id: user.id, expires_at: Date.now() + SESSION_MS }).save();
@@ -655,6 +664,7 @@ app.get(
 app.post(
   "/api/items",
   authMiddleware,
+  adminOnly,
   ha(async (req, res) => {
     const v = await parseItem(req.body || {});
     const newItem = new Item(v);
@@ -676,6 +686,7 @@ app.post(
 app.put(
   "/api/items/:id",
   authMiddleware,
+  adminOnly,
   ha(async (req, res) => {
     const id = toInt(req.params.id);
     const existing = await Item.findOne({ id }).lean();
@@ -1142,6 +1153,17 @@ app.get(
     if (req.query.priority) filter.priority = req.query.priority;
 
     const indents = await Indent.find(filter).sort({ id: -1 }).limit(100).lean();
+    const pOrder = { stat: 0, urgent: 1, routine: 2 };
+    const sOrder = { pending: 0, partially_dispensed: 1, fulfilled: 2, cancelled: 3 };
+    indents.sort((a, b) => {
+      const sa = sOrder[a.status] ?? 9;
+      const sb = sOrder[b.status] ?? 9;
+      if (sa !== sb) return sa - sb;
+      const pa = pOrder[a.priority] ?? 9;
+      const pb = pOrder[b.priority] ?? 9;
+      if (pa !== pb) return pa - pb;
+      return b.id - a.id;
+    });
     res.json(indents);
   })
 );
@@ -1152,7 +1174,63 @@ app.get(
   ha(async (req, res) => {
     const indent = await Indent.findOne({ id: toInt(req.params.id) }).lean();
     if (!indent) notFound("Indent not found.");
-    res.json(indent);
+    const todayStr = todayDate();
+    const storeId = indent.store_id || 1;
+    const dispensedMoves = await Movement.find({
+      reference: indent.indent_number,
+      type: "out",
+    }).lean();
+
+    const batchCache = {};
+    for (const m of dispensedMoves) {
+      if (m.batch_id && !batchCache[m.batch_id]) {
+        batchCache[m.batch_id] = await Batch.findOne({ id: m.batch_id }).lean();
+      }
+    }
+
+    const enrichedItems = [];
+    for (const line of indent.items || []) {
+      const validBatches = await Batch.find({
+        item_id: line.item_id,
+        store_id: storeId,
+        quantity: { $gt: 0 },
+        $or: [{ expiry_date: null }, { expiry_date: { $gte: todayStr } }],
+      })
+        .sort({ expiry_date: 1, id: 1 })
+        .lean();
+
+      const available_stock = validBatches.reduce((s, b) => s + b.quantity, 0);
+      const fefo_batch = validBatches[0]
+        ? { batch_no: validBatches[0].batch_no, expiry_date: validBatches[0].expiry_date, quantity: validBatches[0].quantity }
+        : null;
+
+      const batches_dispensed = dispensedMoves
+        .filter((m) => m.item_id === line.item_id)
+        .map((m) => {
+          const b = batchCache[m.batch_id];
+          return {
+            batch_no: b ? b.batch_no : `#${m.batch_id || "?"}`,
+            expiry_date: b ? b.expiry_date : null,
+            quantity: Math.abs(m.quantity),
+          };
+        });
+
+      const dispensedQty = line.dispensed_qty || 0;
+      const remainingQty = Math.max(0, line.requested_qty - dispensedQty);
+      const shortage_qty = indent.status === "fulfilled" || indent.status === "cancelled"
+        ? 0
+        : Math.max(0, remainingQty - available_stock);
+
+      enrichedItems.push({
+        ...line,
+        available_stock,
+        fefo_batch,
+        batches_dispensed,
+        shortage_qty,
+      });
+    }
+
+    res.json({ ...indent, items: enrichedItems });
   })
 );
 
@@ -1268,6 +1346,17 @@ app.post(
       bad("No available non-expired stock on hand to dispense for this indent.");
     }
 
+    const shortages = indent.items
+      .filter((line) => (line.dispensed_qty || 0) < line.requested_qty)
+      .map((line) => ({
+        item_id: line.item_id,
+        item_name: line.item_name,
+        unit: line.unit,
+        requested_qty: line.requested_qty,
+        dispensed_qty: line.dispensed_qty || 0,
+        shortage_qty: line.requested_qty - (line.dispensed_qty || 0),
+      }));
+
     indent.status = allFulfilled ? "fulfilled" : "partially_dispensed";
     indent.dispensed_by_id = req.user.id;
     indent.dispensed_by_name = req.user.name;
@@ -1277,7 +1366,10 @@ app.post(
     res.json({
       ok: true,
       status: indent.status,
-      message: allFulfilled ? "Indent completely fulfilled via FEFO!" : "Indent partially fulfilled (some items out of stock).",
+      shortages,
+      message: allFulfilled
+        ? "Indent completely fulfilled via FEFO!"
+        : `Indent partially dispensed (${shortages.length} item shortage(s) flagged back to ward).`,
     });
   })
 );
@@ -1866,6 +1958,7 @@ app.get(
 app.get(
   "/api/alerts/config",
   authMiddleware,
+  adminOnly,
   ha(async (_req, res) => {
     const config = (await AlertConfig.findOne({ id: 1 })) || new AlertConfig({ id: 1 });
     res.json(config);
@@ -1897,6 +1990,7 @@ app.put(
 app.post(
   "/api/alerts/trigger",
   authMiddleware,
+  adminOnly,
   ha(async (_req, res) => {
     const config = (await AlertConfig.findOne({ id: 1 })) || {};
     const items = await itemsWithStock({ active: 1 });
@@ -1993,6 +2087,7 @@ app.get(
 app.post(
   "/api/suppliers",
   authMiddleware,
+  adminOnly,
   ha(async (req, res) => {
     const v = parseSupplier(req.body || {});
     const sup = new Supplier(v);
@@ -2004,6 +2099,7 @@ app.post(
 app.put(
   "/api/suppliers/:id",
   authMiddleware,
+  adminOnly,
   ha(async (req, res) => {
     const v = parseSupplier(req.body || {});
     const result = await Supplier.updateOne({ id: toInt(req.params.id) }, v);
