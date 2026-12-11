@@ -136,7 +136,7 @@ test("nl2sql.ask() retries up to 3 times on bad SQL and returns corrected result
   assert.equal(res.explanation, "Returns the first 3 items.");
 });
 
-test("All new query and dashboard routes return 403 for non-admin (staff) sessions and 503 when ANTHROPIC_API_KEY is unset", async () => {
+test("All new query and dashboard routes return 403 for non-admin (staff) sessions and 503 when GEMINI_API_KEY is unset", async () => {
   const db = require("../db");
   // Save originals and stub DB boot + session lookup so test runs standalone without MongoDB Atlas
   const orig = {
@@ -196,8 +196,8 @@ test("All new query and dashboard routes return 403 for non-admin (staff) sessio
       assert.equal(res.status, 403, `Expected 403 for staff on ${method} ${path}, got ${res.status}`);
     }
 
-    // Also verify /api/query/ask returns 503 for admin when ANTHROPIC_API_KEY is unset
-    if (!process.env.ANTHROPIC_API_KEY) {
+    // Also verify /api/query/ask returns 503 for admin when GEMINI_API_KEY is unset
+    if (!process.env.GEMINI_API_KEY) {
       activeRole = "admin";
       const askRes = await fetch(baseUrl + "/api/query/ask", {
         method: "POST",
@@ -217,5 +217,113 @@ test("All new query and dashboard routes return 403 for non-admin (staff) sessio
     db.seedSampleCatalog = orig.seedSampleCatalog;
     db.Session.findOne = orig.sessionFindOne;
     db.User.findOne = orig.userFindOne;
+  }
+});
+
+test("Gemini llm.complete() handles missing key, API errors, network failures, and malformed responses cleanly", async () => {
+  const llm = require("../lib/llm");
+  const { ApiError } = require("@google/genai");
+  const prevKey = process.env.GEMINI_API_KEY;
+
+  try {
+    delete process.env.GEMINI_API_KEY;
+    assert.equal(llm.available(), false);
+    await assert.rejects(() => llm.complete("sys", [{ role: "user", content: "hi" }]), llm.LLMUnavailable);
+
+    process.env.GEMINI_API_KEY = "AIzaTestFakeKeyNotReal";
+    assert.equal(llm.available(), true);
+
+    const mockClient = (impl) => ({ models: { generateContent: impl } });
+
+    // Valid Gemini response + role conversion (assistant -> model)
+    let capturedCall = null;
+    const text = await llm.complete(
+      "system prompt",
+      [
+        { role: "user", content: "q1" },
+        { role: "assistant", content: "a1" },
+        { role: "user", content: "q2" },
+      ],
+      500,
+      mockClient(async (args) => {
+        capturedCall = args;
+        return { text: "```sql\nSELECT 1\n```\nExplanation: ok" };
+      })
+    );
+    assert.ok(text.includes("SELECT 1"));
+    assert.equal(capturedCall.config.systemInstruction, "system prompt");
+    assert.equal(capturedCall.config.maxOutputTokens, 500);
+    assert.equal(capturedCall.contents[1].role, "model");
+
+    // Empty / malformed response
+    await assert.rejects(
+      () => llm.complete("sys", [{ role: "user", content: "hi" }], 100, mockClient(async () => ({ text: "" }))),
+      (e) => e instanceof llm.LLMError && e.status === 502 && /empty or malformed/i.test(e.message)
+    );
+    await assert.rejects(
+      () => llm.complete("sys", [{ role: "user", content: "hi" }], 100, mockClient(async () => null)),
+      (e) => e instanceof llm.LLMError && e.status === 502 && /empty or malformed/i.test(e.message)
+    );
+
+    // Invalid API key
+    await assert.rejects(
+      () =>
+        llm.complete(
+          "sys",
+          [{ role: "user", content: "hi" }],
+          100,
+          mockClient(async () => {
+            throw new ApiError({ status: 400, message: "API key not valid. Please pass a valid API key." });
+          })
+        ),
+      (e) => e instanceof llm.LLMError && e.status === 502 && /invalid gemini api key/i.test(e.message) && !e.message.includes("AIzaTestFakeKeyNotReal")
+    );
+
+    // Quota exhaustion
+    await assert.rejects(
+      () =>
+        llm.complete(
+          "sys",
+          [{ role: "user", content: "hi" }],
+          100,
+          mockClient(async () => {
+            throw new ApiError({ status: 429, message: "You exceeded your current quota, RESOURCE_EXHAUSTED." });
+          })
+        ),
+      (e) => e instanceof llm.LLMError && e.status === 429 && /quota/i.test(e.message)
+    );
+
+    // Rate limit
+    await assert.rejects(
+      () =>
+        llm.complete(
+          "sys",
+          [{ role: "user", content: "hi" }],
+          100,
+          mockClient(async () => {
+            throw new ApiError({ status: 429, message: "Too many requests" });
+          })
+        ),
+      (e) => e instanceof llm.LLMError && e.status === 429 && /rate limit/i.test(e.message)
+    );
+
+    // Network failure
+    await assert.rejects(
+      () =>
+        llm.complete(
+          "sys",
+          [{ role: "user", content: "hi" }],
+          100,
+          mockClient(async () => {
+            const err = new Error("fetch failed");
+            err.cause = { code: "ENOTFOUND" };
+            throw err;
+          })
+        ),
+      (e) => e instanceof llm.LLMError && e.status === 503 && /network/i.test(e.message)
+    );
+  } finally {
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
   }
 });

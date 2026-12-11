@@ -1749,6 +1749,7 @@ app.post(
       res.json(await nl2sql.ask(str(req.body.question, 500)));
     } catch (e) {
       if (e instanceof llm.LLMUnavailable) return res.status(503).json({ error: e.message });
+      if (e instanceof llm.LLMError) return res.status(e.status || 502).json({ error: e.message });
       throw e;
     }
   })
